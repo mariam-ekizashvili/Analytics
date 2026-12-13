@@ -1,0 +1,2701 @@
+<!DOCTYPE html>
+<html lang="ka">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ბიზნესის ფინანსური და მარაგების აღრიცხვა</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Chart.js დიაგრამებისთვის -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <!-- Google Fonts: Noto Sans Georgian -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Georgian:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['"Noto Sans Georgian"', 'sans-serif'],
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body {
+            font-family: 'Noto Sans Georgian', sans-serif;
+            background-color: #f8fafc;
+        }
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #f1f5f9;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 3px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #94a3b8;
+        }
+    </style>
+</head>
+<body class="text-slate-800 antialiased min-h-screen flex flex-col">
+
+    <!-- ავტორიზაციის ეკრანი -->
+    <div id="login-screen" class="fixed inset-0 z-50 bg-slate-900/75 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl max-w-sm w-full p-6 sm:p-7 shadow-2xl border border-slate-200">
+            <div class="flex flex-col items-center text-center mb-6">
+                <div class="w-12 h-12 rounded-2xl bg-indigo-600 text-white flex items-center justify-center shadow-md mb-3">
+                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"/>
+                    </svg>
+                </div>
+                <h1 class="text-lg font-bold text-slate-900">სისტემაში შესვლა</h1>
+                <p class="text-xs text-slate-500 mt-1">გაგრძელებამდე გაიარეთ ავტორიზაცია</p>
+            </div>
+
+            <form id="login-form" onsubmit="handleLogin(event)" class="space-y-4">
+                <div>
+                    <label for="login-username" class="block text-xs font-semibold text-slate-700 mb-1.5">მომხმარებელი (Login)</label>
+                    <input type="text" id="login-username" autocomplete="username" required placeholder="admin" class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm text-slate-800 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 focus:outline-none transition">
+                </div>
+
+                <div>
+                    <label for="login-password" class="block text-xs font-semibold text-slate-700 mb-1.5">პაროლი (Password)</label>
+                    <input type="password" id="login-password" autocomplete="current-password" required placeholder="••••••••••••" class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm text-slate-800 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 focus:outline-none transition">
+                </div>
+
+                <p id="login-error" class="hidden text-xs font-semibold text-rose-600 bg-rose-50 border border-rose-200 rounded-xl px-3 py-2">
+                    მომხმარებელი ან პაროლი არასწორია.
+                </p>
+
+                <button type="submit" class="w-full py-2.5 px-4 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold shadow-sm transition cursor-pointer">
+                    შესვლა
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <!-- ძირითადი აპლიკაციის კონტეინერი -->
+    <div id="app-shell" class="hidden flex-1 flex flex-col">
+
+        <!-- შეტყობინების (Toast) კონტეინერი -->
+        <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+        <!-- დადასტურების მოდალი (Confirm Dialog) -->
+        <div id="confirm-modal" class="fixed inset-0 bg-slate-900/50 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
+            <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-xl border border-slate-100 transform transition-all">
+                <div class="flex items-center gap-3 text-rose-600 mb-3">
+                    <div class="w-10 h-10 rounded-full bg-rose-100 flex items-center justify-center shrink-0">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/></svg>
+                    </div>
+                    <h3 id="confirm-title" class="text-lg font-bold text-slate-900">დადასტურება</h3>
+                </div>
+                <p id="confirm-message" class="text-sm text-slate-600 mb-6 leading-relaxed">ნამდვილად გსურთ ამ მოქმედების შესრულება?</p>
+                <div class="flex justify-end gap-3">
+                    <button id="confirm-cancel-btn" class="px-4 py-2.5 rounded-xl text-sm font-medium text-slate-700 bg-slate-100 hover:bg-slate-200 transition cursor-pointer">გაუქმება</button>
+                    <button id="confirm-ok-btn" class="px-4 py-2.5 rounded-xl text-sm font-medium text-white bg-rose-600 hover:bg-rose-700 transition shadow-sm cursor-pointer">დადასტურება</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- ========================================================= -->
+        <!-- მოდალი: კლიენტის დამატება / რედაქტირება -->
+        <!-- ========================================================= -->
+        <div id="client-modal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-40 hidden items-center justify-center p-3 sm:p-4 overflow-y-auto">
+            <div class="bg-white rounded-3xl max-w-xl w-full shadow-2xl border border-slate-200/90 overflow-hidden my-auto max-h-[92vh] flex flex-col">
+                <div class="px-5 sm:px-6 py-4 bg-gradient-to-r from-slate-50 to-white border-b border-slate-200 flex items-center justify-between gap-3 shrink-0">
+                    <div class="flex items-center gap-3">
+                        <div class="w-10 h-10 rounded-2xl bg-indigo-600 text-white flex items-center justify-center shadow-sm">
+                            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"/></svg>
+                        </div>
+                        <div>
+                            <h3 id="client-modal-title" class="text-base sm:text-lg font-bold text-slate-900">კლიენტის დამატება</h3>
+                            <p class="text-xs text-slate-500">შეავსეთ კლიენტის მონაცემები და სტატუსები</p>
+                        </div>
+                    </div>
+                    <button type="button" onclick="closeClientModal()" class="w-8 h-8 rounded-xl text-slate-400 hover:text-slate-700 hover:bg-slate-200/70 flex items-center justify-center transition cursor-pointer">✕</button>
+                </div>
+
+                <form id="client-modal-form" onsubmit="handleSaveClient(event)" class="p-5 sm:p-6 overflow-y-auto space-y-4 flex-1">
+                    <input type="hidden" id="client-edit-id">
+
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                        <div>
+                            <label for="client-date" class="block text-xs font-bold text-slate-700 mb-1.5">თარიღი *</label>
+                            <input type="date" id="client-date" required class="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm font-semibold text-slate-800 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 focus:outline-none">
+                        </div>
+
+                        <div>
+                            <label for="client-phone" class="block text-xs font-bold text-slate-700 mb-1.5">ტელეფონის ნომერი *</label>
+                            <input type="tel" id="client-phone" placeholder="595 555 302" required class="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm text-slate-800 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 focus:outline-none">
+                        </div>
+
+                        <div class="sm:col-span-2">
+                            <label for="client-name" class="block text-xs font-bold text-slate-700 mb-1.5">სახელი და გვარი *</label>
+                            <input type="text" id="client-name" placeholder="მაგ: გიორგი გიორგაძე" required class="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm font-medium text-slate-800 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 focus:outline-none">
+                        </div>
+
+                        <div class="sm:col-span-2">
+                            <label for="client-address" class="block text-xs font-bold text-slate-700 mb-1.5">მისამართი *</label>
+                            <input type="text" id="client-address" placeholder="მაგ: მუხიანი მე-3 მიკრო, კორპუსი 18" required class="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm text-slate-800 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 focus:outline-none">
+                        </div>
+
+                        <div class="sm:col-span-2">
+                            <label for="client-note" class="block text-xs font-bold text-slate-700 mb-1.5">შენიშვნა (არასავალდებულო)</label>
+                            <textarea id="client-note" rows="2" placeholder="დამატებითი დეტალები, სასურველი დრო ან ინსტრუქცია..." class="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm text-slate-800 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 focus:outline-none resize-none"></textarea>
+                        </div>
+
+                        <!-- 2 დროფდაუნი ქარდის ბოლოს -->
+                        <div>
+                            <label for="client-payment-status" class="block text-xs font-bold text-slate-700 mb-1.5">გადახდის სტატუსი</label>
+                            <select id="client-payment-status" class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm font-semibold bg-white text-slate-800 focus:border-indigo-500 focus:outline-none cursor-pointer">
+                                <option value="unpaid">გადასახდელია</option>
+                                <option value="paid">გადახდილია</option>
+                            </select>
+                        </div>
+
+                        <div>
+                            <label for="client-delivery-status" class="block text-xs font-bold text-slate-700 mb-1.5">მიწოდების სტატუსი</label>
+                            <select id="client-delivery-status" class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm font-semibold bg-white text-slate-800 focus:border-indigo-500 focus:outline-none cursor-pointer">
+                                <option value="undelivered">მისაწოდებელია</option>
+                                <option value="delivered">მიწოდებულია</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="pt-3 border-t border-slate-200 flex items-center justify-end gap-2.5">
+                        <button type="button" onclick="closeClientModal()" class="px-4 py-2.5 rounded-xl text-xs sm:text-sm font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200 transition cursor-pointer">
+                            გაუქმება
+                        </button>
+                        <button type="submit" id="client-modal-save-btn" class="px-6 py-2.5 rounded-xl text-xs sm:text-sm font-semibold text-white bg-indigo-600 hover:bg-indigo-700 shadow-sm transition cursor-pointer">
+                            შენახვა
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <!-- ========================================================= -->
+        <!-- მოდალი: დოკუმენტის / ინვოისის ატვირთვა -->
+        <!-- ========================================================= -->
+        <div id="document-upload-modal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-40 hidden items-center justify-center p-3 sm:p-4 overflow-y-auto">
+            <div class="bg-white rounded-3xl max-w-lg w-full shadow-2xl border border-slate-200/90 overflow-hidden my-auto flex flex-col">
+                <div class="px-5 sm:px-6 py-4 bg-gradient-to-r from-slate-50 to-white border-b border-slate-200 flex items-center justify-between gap-3">
+                    <div class="flex items-center gap-3">
+                        <div class="w-10 h-10 rounded-2xl bg-indigo-600 text-white flex items-center justify-center shadow-sm">
+                            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12"/></svg>
+                        </div>
+                        <div>
+                            <h3 id="doc-upload-modal-title" class="text-base sm:text-lg font-bold text-slate-900">დოკუმენტის ატვირთვა</h3>
+                            <p class="text-xs text-slate-500">აირჩიეთ ფაილი და მიანიჭეთ სასურველი დასახელება</p>
+                        </div>
+                    </div>
+                    <button type="button" onclick="closeDocumentUploadModal()" class="w-8 h-8 rounded-xl text-slate-400 hover:text-slate-700 hover:bg-slate-200/70 flex items-center justify-center transition cursor-pointer">✕</button>
+                </div>
+
+                <form id="document-upload-form" onsubmit="handleUploadDocument(event)" class="p-5 sm:p-6 space-y-4">
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                        <div>
+                            <label for="doc-section" class="block text-xs font-bold text-slate-700 mb-1.5">განყოფილება *</label>
+                            <select id="doc-section" class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm font-semibold bg-white text-slate-800 focus:border-indigo-500 focus:outline-none cursor-pointer">
+                                <option value="invoice">🧾 ინვოისები</option>
+                                <option value="general">📁 სხვა დოკუმენტები</option>
+                            </select>
+                        </div>
+
+                        <div>
+                            <label for="doc-date" class="block text-xs font-bold text-slate-700 mb-1.5">თარიღი *</label>
+                            <input type="date" id="doc-date" required class="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm font-semibold text-slate-800 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 focus:outline-none">
+                        </div>
+                    </div>
+
+                    <div>
+                        <label for="doc-custom-name" class="block text-xs font-bold text-slate-700 mb-1.5">დოკუმენტის სახელი *</label>
+                        <input type="text" id="doc-custom-name" required placeholder="მაგ: ინვოისი #104 - პარტია 2" class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm font-medium text-slate-800 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 focus:outline-none">
+                    </div>
+
+                    <div>
+                        <label for="doc-file-input" class="block text-xs font-bold text-slate-700 mb-1.5">აირჩიეთ ფაილი *</label>
+                        <label for="doc-file-input" class="flex flex-col items-center justify-center w-full p-4 border-2 border-dashed border-slate-300 rounded-2xl bg-slate-50 hover:bg-slate-100/80 hover:border-indigo-400 transition cursor-pointer text-center">
+                            <svg class="w-7 h-7 text-slate-400 mb-1.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 13h6m-3-3v6m5 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
+                            <span id="doc-file-label" class="text-xs font-semibold text-slate-700">დააჭირეთ ფაილის ასარჩევად (PDF, Word, Excel, სურათი...)</span>
+                            <span id="doc-file-sublabel" class="text-[11px] text-slate-400 mt-0.5">მხარდაჭერილია ნებისმიერი ფორმატი</span>
+                            <input type="file" id="doc-file-input" required onchange="handleDocumentFileSelected(this)" class="hidden">
+                        </label>
+                    </div>
+
+                    <div>
+                        <label for="doc-note" class="block text-xs font-bold text-slate-700 mb-1.5">შენიშვნა (არასავალდებულო)</label>
+                        <input type="text" id="doc-note" placeholder="მოკლე აღწერა ან კომენტარი..." class="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm text-slate-800 focus:border-indigo-500 focus:outline-none">
+                    </div>
+
+                    <div class="pt-3 border-t border-slate-200 flex items-center justify-end gap-2.5">
+                        <button type="button" onclick="closeDocumentUploadModal()" class="px-4 py-2.5 rounded-xl text-xs sm:text-sm font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200 transition cursor-pointer">
+                            გაუქმება
+                        </button>
+                        <button type="submit" id="doc-upload-submit-btn" class="px-6 py-2.5 rounded-xl text-xs sm:text-sm font-semibold text-white bg-indigo-600 hover:bg-indigo-700 shadow-sm transition cursor-pointer">
+                            ატვირთვა
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <!-- ========================================================= -->
+        <!-- მოდალი: დოკუმენტის სახელის გადარქმევა / რედაქტირება -->
+        <!-- ========================================================= -->
+        <div id="document-rename-modal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-40 hidden items-center justify-center p-4">
+            <div class="bg-white rounded-3xl max-w-md w-full shadow-2xl border border-slate-200 overflow-hidden">
+                <div class="px-5 py-4 bg-slate-50 border-b border-slate-200 flex items-center justify-between">
+                    <h3 class="text-base font-bold text-slate-900">დოკუმენტის რედაქტირება</h3>
+                    <button type="button" onclick="closeDocumentRenameModal()" class="w-8 h-8 rounded-xl text-slate-400 hover:text-slate-700 hover:bg-slate-200/70 flex items-center justify-center transition cursor-pointer">✕</button>
+                </div>
+
+                <form onsubmit="handleSaveDocumentRename(event)" class="p-5 space-y-4">
+                    <input type="hidden" id="doc-rename-id">
+
+                    <div>
+                        <label for="doc-rename-name" class="block text-xs font-bold text-slate-700 mb-1.5">დოკუმენტის სახელი *</label>
+                        <input type="text" id="doc-rename-name" required class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm font-medium text-slate-800 focus:border-indigo-500 focus:outline-none">
+                    </div>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <div>
+                            <label for="doc-rename-section" class="block text-xs font-bold text-slate-700 mb-1.5">განყოფილება</label>
+                            <select id="doc-rename-section" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm font-semibold bg-white text-slate-800 focus:border-indigo-500 focus:outline-none cursor-pointer">
+                                <option value="invoice">🧾 ინვოისები</option>
+                                <option value="general">📁 სხვა დოკუმენტები</option>
+                            </select>
+                        </div>
+
+                        <div>
+                            <label for="doc-rename-date" class="block text-xs font-bold text-slate-700 mb-1.5">თარიღი</label>
+                            <input type="date" id="doc-rename-date" required class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm font-semibold text-slate-800 focus:border-indigo-500 focus:outline-none">
+                        </div>
+                    </div>
+
+                    <div>
+                        <label for="doc-rename-note" class="block text-xs font-bold text-slate-700 mb-1.5">შენიშვნა</label>
+                        <input type="text" id="doc-rename-note" placeholder="შენიშვნა..." class="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm text-slate-800 focus:border-indigo-500 focus:outline-none">
+                    </div>
+
+                    <div class="pt-3 border-t border-slate-100 flex justify-end gap-2.5">
+                        <button type="button" onclick="closeDocumentRenameModal()" class="px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200 transition cursor-pointer">გაუქმება</button>
+                        <button type="submit" class="px-5 py-2 rounded-xl text-xs sm:text-sm font-semibold text-white bg-indigo-600 hover:bg-indigo-700 shadow-sm transition cursor-pointer">შენახვა</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <!-- ========================================================= -->
+        <!-- მოდალი: აღრიცხვის დამატება / დღის ქარდის რედაქტირება -->
+        <!-- ========================================================= -->
+        <div id="entry-modal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-40 hidden items-center justify-center p-3 sm:p-4 overflow-y-auto">
+            <div class="bg-white rounded-3xl max-w-3xl w-full shadow-2xl border border-slate-200/90 overflow-hidden my-auto max-h-[92vh] flex flex-col">
+                <div class="px-5 sm:px-6 py-4 bg-slate-50/90 border-b border-slate-200 flex items-center justify-between gap-3 shrink-0">
+                    <div class="flex items-center gap-3">
+                        <div class="w-10 h-10 rounded-2xl bg-indigo-600 text-white flex items-center justify-center shadow-sm">
+                            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
+                        </div>
+                        <div>
+                            <h3 id="entry-modal-title" class="text-base sm:text-lg font-bold text-slate-900">აღრიცხვის დამატება</h3>
+                            <p class="text-xs text-slate-500">აირჩიეთ თარიღი და შეავსეთ დღის შემოსავლები და გასავლები</p>
+                        </div>
+                    </div>
+                    <button type="button" onclick="closeEntryModal()" class="w-8 h-8 rounded-xl text-slate-400 hover:text-slate-700 hover:bg-slate-200/70 flex items-center justify-center transition cursor-pointer">✕</button>
+                </div>
+
+                <form id="day-entry-form" onsubmit="handleSaveDayRecord(event)" class="p-5 sm:p-6 overflow-y-auto space-y-6 flex-1">
+                    
+                    <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-3 bg-slate-50 p-4 rounded-2xl border border-slate-200/80">
+                        <div class="w-full sm:w-56">
+                            <label for="modal-entry-date" class="block text-xs font-bold text-slate-700 mb-1.5">თარიღი *</label>
+                            <input type="date" id="modal-entry-date" required class="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-sm font-semibold text-slate-800 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 focus:outline-none">
+                        </div>
+
+                        <button type="button" onclick="toggleModalCatalogBox()" class="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold text-indigo-700 bg-indigo-50 hover:bg-indigo-100 border border-indigo-200/80 transition cursor-pointer">
+                            <span>⚙️ პროდუქტებისა და ხარჯის სახეობების მართვა</span>
+                        </button>
+                    </div>
+
+                    <div id="modal-catalog-box" class="hidden bg-slate-50/90 border border-slate-200 rounded-2xl p-4 space-y-4">
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                            <div class="bg-white p-3.5 rounded-xl border border-slate-200/80 space-y-2.5">
+                                <p class="text-xs font-bold text-emerald-700">პროდუქტების სახეობები (შემოსავალი)</p>
+                                <div class="flex gap-1.5">
+                                    <input type="text" id="new-income-cat-input" onkeydown="if(event.key==='Enter'){event.preventDefault();addCatalogItem('income');}" placeholder="ახალი პროდუქტი..." class="flex-1 rounded-lg border border-slate-300 px-2.5 py-1.5 text-xs focus:border-indigo-500 focus:outline-none">
+                                    <button type="button" onclick="addCatalogItem('income')" class="px-3 py-1.5 rounded-lg bg-emerald-600 text-white text-xs font-semibold hover:bg-emerald-700 cursor-pointer">+</button>
+                                </div>
+                                <div id="modal-income-cats-list" class="flex flex-wrap gap-1.5 max-h-24 overflow-y-auto pt-1"></div>
+                            </div>
+
+                            <div class="bg-white p-3.5 rounded-xl border border-slate-200/80 space-y-2.5">
+                                <p class="text-xs font-bold text-rose-700">ხარჯის კატეგორიები (გასავალი)</p>
+                                <div class="flex gap-1.5">
+                                    <input type="text" id="new-expense-cat-input" onkeydown="if(event.key==='Enter'){event.preventDefault();addCatalogItem('expense');}" placeholder="ახალი კატეგორია..." class="flex-1 rounded-lg border border-slate-300 px-2.5 py-1.5 text-xs focus:border-indigo-500 focus:outline-none">
+                                    <button type="button" onclick="addCatalogItem('expense')" class="px-3 py-1.5 rounded-lg bg-rose-600 text-white text-xs font-semibold hover:bg-rose-700 cursor-pointer">+</button>
+                                </div>
+                                <div id="modal-expense-cats-list" class="flex flex-wrap gap-1.5 max-h-24 overflow-y-auto pt-1"></div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="rounded-2xl border border-emerald-200/80 bg-emerald-50/30 p-4 space-y-3">
+                        <div class="flex items-center justify-between gap-2">
+                            <div class="flex items-center gap-2">
+                                <span class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span>
+                                <h4 class="text-sm font-bold text-emerald-900">შემოსავლები</h4>
+                            </div>
+                            <button type="button" onclick="addModalItemRow('income')" class="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl text-xs font-semibold bg-emerald-600 hover:bg-emerald-700 text-white shadow-sm transition cursor-pointer">
+                                <span>+ შემოსავლის დამატება</span>
+                            </button>
+                        </div>
+
+                        <div id="modal-income-rows" class="space-y-3"></div>
+                        <p id="modal-income-empty" class="text-xs text-slate-400 text-center py-2">შემოსავლის პუნქტი დამატებული არ არის</p>
+                    </div>
+
+                    <div class="rounded-2xl border border-rose-200/80 bg-rose-50/30 p-4 space-y-3">
+                        <div class="flex items-center justify-between gap-2">
+                            <div class="flex items-center gap-2">
+                                <span class="w-2.5 h-2.5 rounded-full bg-rose-500"></span>
+                                <h4 class="text-sm font-bold text-rose-900">გასავლები (ხარჯები)</h4>
+                            </div>
+                            <button type="button" onclick="addModalItemRow('expense')" class="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl text-xs font-semibold bg-rose-600 hover:bg-rose-700 text-white shadow-sm transition cursor-pointer">
+                                <span>+ გასავლის დამატება</span>
+                            </button>
+                        </div>
+
+                        <div id="modal-expense-rows" class="space-y-3"></div>
+                        <p id="modal-expense-empty" class="text-xs text-slate-400 text-center py-2">გასავლის პუნქტი დამატებული არ არის</p>
+                    </div>
+
+                    <div class="pt-4 border-t border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                        <div class="flex flex-wrap items-center gap-3 text-xs font-semibold">
+                            <span class="px-2.5 py-1 rounded-lg bg-emerald-50 text-emerald-700 border border-emerald-200">
+                                შემოსავალი: <b id="modal-preview-income">0.00 ₾</b>
+                            </span>
+                            <span class="px-2.5 py-1 rounded-lg bg-rose-50 text-rose-700 border border-rose-200">
+                                გასავალი: <b id="modal-preview-expense">0.00 ₾</b>
+                            </span>
+                        </div>
+
+                        <div class="flex items-center justify-end gap-2.5">
+                            <button type="button" onclick="closeEntryModal()" class="px-4 py-2.5 rounded-xl text-xs sm:text-sm font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200 transition cursor-pointer">
+                                გაუქმება
+                            </button>
+                            <button type="submit" id="modal-save-btn" class="px-6 py-2.5 rounded-xl text-xs sm:text-sm font-semibold text-white bg-indigo-600 hover:bg-indigo-700 shadow-sm transition cursor-pointer">
+                                შენახვა
+                            </button>
+                        </div>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <!-- ========================================================= -->
+        <!-- მოდალი: კონკრეტული ერთი ჩანაწერის სწრაფი რედაქტირება -->
+        <!-- ========================================================= -->
+        <div id="single-edit-modal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-40 hidden items-center justify-center p-4">
+            <div class="bg-white rounded-3xl max-w-lg w-full shadow-2xl border border-slate-200 overflow-hidden">
+                <div class="px-5 py-4 bg-slate-50 border-b border-slate-200 flex items-center justify-between">
+                    <h3 id="single-edit-title" class="text-base font-bold text-slate-900">ჩანაწერის რედაქტირება</h3>
+                    <button type="button" onclick="closeSingleEditModal()" class="w-8 h-8 rounded-xl text-slate-400 hover:text-slate-700 hover:bg-slate-200/70 flex items-center justify-center transition cursor-pointer">✕</button>
+                </div>
+
+                <form onsubmit="handleSaveSingleEdit(event)" class="p-5 space-y-4">
+                    <input type="hidden" id="single-edit-id">
+                    <input type="hidden" id="single-edit-type">
+
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-700 mb-1">თარიღი *</label>
+                            <input type="date" id="single-edit-date" required class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none">
+                        </div>
+
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-700 mb-1">თანხა (₾) *</label>
+                            <input type="number" id="single-edit-amount" min="0.01" step="0.01" required class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm font-bold focus:border-indigo-500 focus:outline-none">
+                        </div>
+
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-700 mb-1">რაოდენობა</label>
+                            <input type="number" id="single-edit-qty" min="0.01" step="any" required class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none">
+                        </div>
+
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-700 mb-1">ერთეული</label>
+                            <select id="single-edit-unit" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm bg-white focus:border-indigo-500 focus:outline-none">
+                                <option value="ცალი">ცალი</option>
+                                <option value="შეკვრა">შეკვრა</option>
+                                <option value="კგ">კგ</option>
+                                <option value="გრ">გრ</option>
+                                <option value="ლიტრი">ლიტრი</option>
+                                <option value="მომსახურება">მომსახურება</option>
+                            </select>
+                        </div>
+
+                        <div class="sm:col-span-2">
+                            <label id="single-edit-cat-label" class="block text-xs font-semibold text-slate-700 mb-1">სახეობა *</label>
+                            <select id="single-edit-category" onchange="toggleSingleEditBatchField()" required class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm bg-white focus:border-indigo-500 focus:outline-none"></select>
+                        </div>
+
+                        <div id="single-edit-batch-wrap" class="hidden sm:col-span-2">
+                            <label class="block text-xs font-semibold text-indigo-700 mb-1">რომელი პროდუქტის მარაგია? *</label>
+                            <select id="single-edit-batch-product" class="w-full rounded-xl border border-indigo-200 bg-indigo-50/40 px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none"></select>
+                        </div>
+
+                        <div class="sm:col-span-2">
+                            <label class="block text-xs font-semibold text-slate-700 mb-1">შენიშვნა (არასავალდებულო)</label>
+                            <input type="text" id="single-edit-note" placeholder="დამატებითი ინფორმაცია..." class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none">
+                        </div>
+                    </div>
+
+                    <div class="pt-3 border-t border-slate-100 flex justify-end gap-2.5">
+                        <button type="button" onclick="closeSingleEditModal()" class="px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200 transition cursor-pointer">გაუქმება</button>
+                        <button type="submit" class="px-5 py-2 rounded-xl text-xs sm:text-sm font-semibold text-white bg-indigo-600 hover:bg-indigo-700 shadow-sm transition cursor-pointer">განახლება</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <!-- Firebase კონფიგურაციის მოდალი -->
+        <div id="firebase-modal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
+            <div class="bg-white rounded-2xl max-w-lg w-full p-6 shadow-2xl border border-slate-200">
+                <div class="flex items-center justify-between mb-4">
+                    <div class="flex items-center gap-2.5">
+                        <div class="w-9 h-9 rounded-xl bg-slate-100 text-slate-700 border border-slate-200 flex items-center justify-center font-bold">⚙️</div>
+                        <div>
+                            <h3 class="text-base font-bold text-slate-900">Firebase Firestore კავშირი</h3>
+                            <p class="text-xs text-slate-500">ჩასვით თქვენი Firebase პროექტის კონფიგურაცია</p>
+                        </div>
+                    </div>
+                    <button onclick="closeFirebaseModal()" class="text-slate-400 hover:text-slate-600 p-1 cursor-pointer">✕</button>
+                </div>
+
+                <div class="bg-slate-50 border border-slate-200 rounded-xl p-3 text-xs text-slate-600 mb-4 space-y-1.5 leading-relaxed">
+                    <p class="font-semibold text-slate-800">ინსტრუქცია (1 წუთი):</p>
+                    <ol class="list-decimal list-inside space-y-1">
+                        <li>შედით <b>console.firebase.google.com</b>-ზე და შექმენით პროექტი.</li>
+                        <li>მენიუში აირჩიეთ <b>Firestore Database → Create database</b> (Start in test mode).</li>
+                        <li>Project Settings (კბილანა) → General → Your apps → აირჩიეთ <b>Web (&lt;/&gt;)</b> და დააკოპირეთ <code>firebaseConfig</code> ობიექტი.</li>
+                    </ol>
+                </div>
+
+                <label class="block text-xs font-semibold text-slate-700 mb-1.5">firebaseConfig (JSON ან JS ობიექტი):</label>
+                <textarea id="firebase-config-input" rows="7" placeholder='{
+  "apiKey": "AIzaSy...",
+  "authDomain": "your-app.firebaseapp.com",
+  "projectId": "your-app",
+  "storageBucket": "your-app.appspot.com",
+  "messagingSenderId": "123456789",
+  "appId": "1:123456789:web:abcdef"
+}' class="w-full rounded-xl border border-slate-300 p-3 text-xs font-mono text-slate-800 focus:border-indigo-500 focus:outline-none mb-4"></textarea>
+
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <button type="button" onclick="disconnectFirebase()" class="px-3 py-2 rounded-xl text-xs font-semibold text-rose-600 bg-rose-50 hover:bg-rose-100 transition cursor-pointer">კავშირის გათიშვა</button>
+                    <div class="flex gap-2">
+                        <button type="button" onclick="closeFirebaseModal()" class="px-4 py-2 rounded-xl text-xs font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200 transition cursor-pointer">დახურვა</button>
+                        <button type="button" onclick="saveFirebaseConfigFromModal()" class="px-4 py-2 rounded-xl text-xs font-semibold text-white bg-indigo-600 hover:bg-indigo-700 transition shadow-sm cursor-pointer">შენახვა და დაკავშირება</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- მთავარი ნავიგაცია და თაბები -->
+        <header class="bg-white border-b border-slate-200 sticky top-0 z-30 shadow-sm">
+            <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+                <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between py-3 gap-3">
+                    <div class="flex items-center justify-between lg:justify-start gap-3">
+                        <div class="flex items-center gap-3">
+                            <div class="w-10 h-10 rounded-xl bg-indigo-600 text-white flex items-center justify-center shadow-sm shrink-0" title="ფინანსური აღრიცხვა">
+                                <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 7h6m0 10v-3m-3 3h.01M9 17h.01M9 14h.01M12 14h.01M15 11h.01M12 11h.01M9 11h.01M7 21h10a2 2 0 002-2V5a2 2 0 00-2-2H7a2 2 0 00-2 2v14a2 2 0 002 2z"/>
+                                </svg>
+                            </div>
+
+                            <button onclick="openFirebaseModal()" id="db-status-btn" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold bg-slate-100 text-slate-700 border border-slate-300 hover:bg-slate-200 transition cursor-pointer">
+                                <span id="db-status-dot" class="w-2 h-2 rounded-full bg-slate-500"></span>
+                                <span id="db-status-text">Firestore: კონფიგურაცია</span>
+                            </button>
+                        </div>
+
+                        <button onclick="handleLogout()" class="lg:hidden px-2.5 py-1.5 rounded-lg text-xs font-semibold text-slate-600 bg-slate-100 hover:bg-slate-200 transition cursor-pointer">
+                            გასვლა
+                        </button>
+                    </div>
+
+                    <div class="flex items-center gap-2">
+                        <nav class="flex-1 lg:flex-initial bg-slate-100 p-1 rounded-xl border border-slate-200/80 overflow-x-auto flex">
+                            <button id="tab-btn-entries" onclick="switchTab('entries')" class="flex-1 lg:flex-initial whitespace-nowrap flex items-center justify-center gap-1.5 px-3.5 sm:px-4 py-2 rounded-lg text-xs sm:text-sm font-semibold transition-all bg-white text-indigo-600 shadow-sm cursor-pointer">
+                                <span>📋 ოპერაციები</span>
+                            </button>
+                            <button id="tab-btn-clients" onclick="switchTab('clients')" class="flex-1 lg:flex-initial whitespace-nowrap flex items-center justify-center gap-1.5 px-3.5 sm:px-4 py-2 rounded-lg text-xs sm:text-sm font-semibold transition-all text-slate-600 hover:text-slate-900 cursor-pointer">
+                                <span>👥 კლიენტები</span>
+                            </button>
+                            <button id="tab-btn-analytics" onclick="switchTab('analytics')" class="flex-1 lg:flex-initial whitespace-nowrap flex items-center justify-center gap-1.5 px-3.5 sm:px-4 py-2 rounded-lg text-xs sm:text-sm font-semibold transition-all text-slate-600 hover:text-slate-900 cursor-pointer">
+                                <span>📊 ანალიტიკა</span>
+                            </button>
+                            <button id="tab-btn-documents" onclick="switchTab('documents')" class="flex-1 lg:flex-initial whitespace-nowrap flex items-center justify-center gap-1.5 px-3.5 sm:px-4 py-2 rounded-lg text-xs sm:text-sm font-semibold transition-all text-slate-600 hover:text-slate-900 cursor-pointer">
+                                <span>📄 დოკუმენტები</span>
+                            </button>
+                        </nav>
+
+                        <button onclick="handleLogout()" title="სისტემიდან გასვლა" class="hidden lg:inline-flex items-center px-3 py-2 rounded-xl text-xs font-semibold text-slate-600 hover:text-rose-600 bg-slate-100 hover:bg-rose-50 border border-slate-200/80 transition cursor-pointer shrink-0">
+                            გასვლა
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </header>
+
+        <!-- გამაფრთხილებელი ბანერი თუ Firebase ჯერ არ არის მიბმული -->
+        <div id="firebase-setup-banner" class="bg-indigo-600 text-white text-xs sm:text-sm">
+            <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-2.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                <div class="flex items-center gap-2">
+                    <span class="font-bold bg-white/20 px-2 py-0.5 rounded text-xs">Firestore</span>
+                    <span>მონაცემების რეალურ ღრუბლოვან ბაზაში შესანახად დააკავშირეთ თქვენი Firebase პროექტი.</span>
+                </div>
+                <button onclick="openFirebaseModal()" class="self-start sm:self-auto px-3 py-1 rounded-lg bg-white text-indigo-700 font-semibold text-xs hover:bg-indigo-50 transition shrink-0 cursor-pointer">
+                    ბაზის დაკავშირება →
+                </button>
+            </div>
+        </div>
+
+        <!-- მთავარი კონტენტი -->
+        <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6">
+
+            <!-- ========================================================= -->
+            <!-- თაბი 1: აღრიცხვა და ოპერაციები (დღის ქარდების ხედი) -->
+            <!-- ========================================================= -->
+            <section id="view-entries" class="space-y-6">
+                
+                <div class="bg-white rounded-2xl p-4 sm:p-5 shadow-sm border border-slate-200/80 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                    <div class="flex items-center gap-3">
+                        <div>
+                            <div class="flex items-center gap-2">
+                                <h2 class="text-base sm:text-lg font-bold text-slate-900">დღიური აღრიცხვა</h2>
+                                <span id="days-count-badge" class="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-indigo-50 text-indigo-700 border border-indigo-100">0 დღე</span>
+                            </div>
+                            <p class="text-xs text-slate-500 mt-0.5">შემოსავლები და გასავლები დაჯგუფებულია თარიღების მიხედვით</p>
+                        </div>
+                    </div>
+
+                    <div class="flex flex-wrap items-center gap-2.5">
+                        <input type="text" id="day-cards-search" oninput="renderDayCards()" placeholder="ძიება პროდუქტით, შენიშვნით..." class="flex-1 sm:w-56 rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2 text-xs sm:text-sm focus:border-indigo-500 focus:bg-white focus:outline-none transition">
+
+                        <button type="button" onclick="exportToCSV()" title="Excel ექსპორტი" class="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl text-xs font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200 transition cursor-pointer">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/></svg>
+                            <span class="hidden md:inline">CSV</span>
+                        </button>
+
+                        <button type="button" onclick="openNewEntryModal()" class="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs sm:text-sm font-semibold shadow-sm hover:shadow transition cursor-pointer">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M12 4v16m8-8H4"/></svg>
+                            <span>აღრიცხვის დამატება</span>
+                        </button>
+                    </div>
+                </div>
+
+                <div id="day-cards-grid" class="grid grid-cols-1 lg:grid-cols-1 gap-5"></div>
+
+                <div id="empty-state" class="hidden bg-white rounded-3xl border border-dashed border-slate-300 py-14 px-4 text-center">
+                    <div class="w-12 h-12 rounded-2xl bg-indigo-50 text-indigo-600 flex items-center justify-center mx-auto mb-3 text-xl">📋</div>
+                    <h4 class="text-sm font-bold text-slate-800 mb-1">ჩანაწერები ჯერ არ არის</h4>
+                    <p class="text-xs text-slate-500 max-w-sm mx-auto mb-4">დააჭირეთ ღილაკს „აღრიცხვის დამატება“, რათა შექმნათ პირველი დღის ქარდი შემოსავლებითა და გასავლებით.</p>
+                    <button type="button" onclick="openNewEntryModal()" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold shadow-sm transition cursor-pointer">
+                        <span>+ აღრიცხვის დამატება</span>
+                    </button>
+                </div>
+            </section>
+
+            <!-- ========================================================= -->
+            <!-- თაბი 2: კლიენტების სია (ქარდების ხედი) -->
+            <!-- ========================================================= -->
+            <section id="view-clients" class="hidden space-y-6">
+                
+                <!-- ზედა პანელი: „კლიენტის დამატება“ + ძიება + ფილტრები -->
+                <div class="bg-white rounded-2xl p-4 sm:p-5 shadow-sm border border-slate-200/80 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+                    <div>
+                        <div class="flex items-center gap-2.5">
+                            <h2 class="text-base sm:text-lg font-bold text-slate-900">კლიენტების ბაზა</h2>
+                            <span id="clients-count" class="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-indigo-50 text-indigo-700 border border-indigo-100">0</span>
+                        </div>
+                        <p class="text-xs text-slate-500 mt-0.5">კლიენტების ქარდები, საკონტაქტო ინფორმაცია, გადახდისა და მიწოდების სტატუსები</p>
+                    </div>
+
+                    <div class="flex flex-wrap items-center gap-2.5">
+                        <button type="button" onclick="openNewClientModal()" class="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs sm:text-sm font-semibold shadow-sm hover:shadow transition cursor-pointer">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M12 4v16m8-8H4"/></svg>
+                            <span>კლიენტის დამატება</span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- კლიენტების ქარდების ბადე -->
+                <div id="clients-cards-grid" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-5"></div>
+
+                <!-- ცარიელი მდგომარეობა -->
+                <div id="clients-empty" class="hidden bg-white rounded-3xl border border-dashed border-slate-300 py-14 px-4 text-center">
+                    <div class="w-12 h-12 rounded-2xl bg-indigo-50 text-indigo-600 flex items-center justify-center mx-auto mb-3 text-xl">👥</div>
+                    <h4 class="text-sm font-bold text-slate-800 mb-1">კლიენტების ქარდები არ მოიძებნა</h4>
+                    <p class="text-xs text-slate-500 max-w-sm mx-auto mb-4">დააჭირეთ ღილაკს „კლიენტის დამატება“ პირველი კლიენტის ქარდის შესაქმნელად.</p>
+                    <button type="button" onclick="openNewClientModal()" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold shadow-sm transition cursor-pointer">
+                        <span>+ კლიენტის დამატება</span>
+                    </button>
+                </div>
+            </section>
+
+            <!-- ========================================================= -->
+            <!-- თაბი 3: ანალიტიკა, დარჩენილი მარაგები და დიაგრამები -->
+            <!-- ========================================================= -->
+            <section id="view-analytics" class="hidden space-y-6">
+                
+                <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200/80 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                    <div>
+                        <h2 class="text-base font-bold text-slate-900">ფინანსური მიმოხილვა და მარაგების ნაშთი</h2>
+                        <p class="text-xs text-slate-500">შემოსავლების, ხარჯების, წმინდა მოგებისა და დარჩენილი პროდუქტების სტატისტიკა</p>
+                    </div>
+                    <div class="flex items-center gap-2">
+                        <label for="analytics-period" class="text-xs font-semibold text-slate-600">პერიოდი:</label>
+                        <select id="analytics-period" onchange="updateAnalytics()" class="rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2 text-sm font-medium text-slate-800 focus:border-indigo-500 focus:bg-white focus:outline-none">
+                            <option value="all">ყველა დრო</option>
+                            <option value="this-month">მიმდინარე თვე</option>
+                            <option value="last-30">ბოლო 30 დღე</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-5">
+                    <div class="bg-white rounded-2xl p-6 shadow-sm border border-slate-200/80">
+                        <div class="flex items-center justify-between mb-3">
+                            <span class="text-sm font-semibold text-slate-500">საერთო შემოსავალი</span>
+                            <div class="w-10 h-10 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center">📈</div>
+                        </div>
+                        <div id="kpi-income" class="text-2xl sm:text-3xl font-bold text-emerald-600">0.00 ₾</div>
+                        <p id="kpi-income-count" class="text-xs text-slate-400 mt-1.5">0 შემოსავლის ოპერაცია</p>
+                    </div>
+
+                    <div class="bg-white rounded-2xl p-6 shadow-sm border border-slate-200/80">
+                        <div class="flex items-center justify-between mb-3">
+                            <span class="text-sm font-semibold text-slate-500">საერთო გასავალი (ხარჯები)</span>
+                            <div class="w-10 h-10 rounded-xl bg-rose-50 text-rose-600 flex items-center justify-center">📉</div>
+                        </div>
+                        <div id="kpi-expense" class="text-2xl sm:text-3xl font-bold text-rose-600">0.00 ₾</div>
+                        <p id="kpi-expense-count" class="text-xs text-slate-400 mt-1.5">0 ხარჯის ოპერაცია</p>
+                    </div>
+
+                    <div id="kpi-profit-card" class="bg-white rounded-2xl p-6 shadow-sm border-2 border-indigo-100">
+                        <div class="flex items-center justify-between mb-3">
+                            <span class="text-sm font-semibold text-slate-700">წმინდა მოგება (ბალანსი)</span>
+                            <div id="kpi-profit-icon" class="w-10 h-10 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center">💰</div>
+                        </div>
+                        <div id="kpi-profit" class="text-2xl sm:text-3xl font-bold text-slate-900">0.00 ₾</div>
+                        <p id="kpi-margin" class="text-xs text-slate-500 mt-1.5">მომგებიანობა: 0%</p>
+                    </div>
+                </div>
+
+                <div class="bg-white rounded-2xl p-5 sm:p-6 shadow-sm border border-slate-200/80">
+                    <div class="mb-4">
+                        <h3 class="text-base font-bold text-slate-900">დარჩენილი პროდუქტების რაოდენობა (მარაგი)</h3>
+                        <p class="text-xs text-slate-500">ითვლება ოპერაციებში დამატებული „პარტიის შესყიდვისა“ და გაყიდვების სხვაობით</p>
+                    </div>
+                    <div id="analytics-stock-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                    <div class="bg-white rounded-2xl p-6 shadow-sm border border-slate-200/80 flex flex-col">
+                        <div class="flex items-start justify-between gap-2 mb-4">
+                            <div>
+                                <h3 class="text-base font-bold text-slate-900">ხარჯები კატეგორიების მიხედვით</h3>
+                                <p class="text-xs text-slate-500">რომელ კატეგორიაზე იხარჯება ყველაზე მეტი თანხა</p>
+                            </div>
+                            <span id="top-expense-badge" class="hidden px-2.5 py-1 rounded-lg bg-rose-50 text-rose-700 text-xs font-semibold border border-rose-100"></span>
+                        </div>
+                        <div class="relative h-60 w-full my-2 flex items-center justify-center">
+                            <canvas id="expenseChart"></canvas>
+                            <div id="expense-chart-empty" class="hidden text-center text-xs text-slate-400">ხარჯების მონაცემები ჯერ არ არის</div>
+                        </div>
+                        <div id="expense-breakdown-list" class="mt-4 pt-4 border-t border-slate-100 space-y-2.5"></div>
+                    </div>
+
+                    <div class="bg-white rounded-2xl p-6 shadow-sm border border-slate-200/80 flex flex-col">
+                        <div class="flex items-start justify-between gap-2 mb-4">
+                            <div>
+                                <h3 class="text-base font-bold text-slate-900">შემოსავლები პროდუქტების მიხედვით</h3>
+                                <p class="text-xs text-slate-500">რომელ პროდუქტს მოაქვს ყველაზე მეტი შემოსავალი</p>
+                            </div>
+                            <span id="top-income-badge" class="hidden px-2.5 py-1 rounded-lg bg-emerald-50 text-emerald-700 text-xs font-semibold border border-emerald-100"></span>
+                        </div>
+                        <div class="relative h-60 w-full my-2 flex items-center justify-center">
+                            <canvas id="incomeChart"></canvas>
+                            <div id="income-chart-empty" class="hidden text-center text-xs text-slate-400">შემოსავლების მონაცემები ჯერ არ არის</div>
+                        </div>
+                        <div id="income-breakdown-list" class="mt-4 pt-4 border-t border-slate-100 space-y-2.5"></div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- ========================================================= -->
+            <!-- თაბი 4: დოკუმენტები (ინვოისები და სხვა დოკუმენტები) -->
+            <!-- ========================================================= -->
+            <section id="view-documents" class="hidden space-y-6">
+
+                <!-- ზედა საერთო პანელი: ძიება და სწრაფი ატვირთვა -->
+                <div class="bg-white rounded-2xl p-4 sm:p-5 shadow-sm border border-slate-200/80 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                    <div>
+                        <div class="flex items-center gap-2.5">
+                            <h2 class="text-base sm:text-lg font-bold text-slate-900">დოკუმენტების არქივი</h2>
+                            <span id="total-docs-count" class="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-slate-100 text-slate-700 border border-slate-200">0</span>
+                        </div>
+                        <p class="text-xs text-slate-500 mt-0.5">ინვოისებისა და სხვა სამუშაო დოკუმენტების ატვირთვა, სახელის მინიჭება და გადმოწერა</p>
+                    </div>
+
+                    <div class="flex flex-wrap items-center gap-2.5">
+                        <input type="text" id="documents-search" oninput="renderDocuments()" placeholder="ძიება დოკუმენტის სახელით..." class="flex-1 sm:w-64 rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2 text-xs sm:text-sm focus:border-indigo-500 focus:bg-white focus:outline-none transition">
+                    </div>
+                </div>
+
+                <!-- 1. ზედა სპეციალური განყოფილება: ინვოისები -->
+                <div class="bg-white rounded-3xl border border-slate-200/90 shadow-sm overflow-hidden">
+                    <div class="px-5 sm:px-6 py-4 bg-gradient-to-r from-slate-100/90 via-slate-50 to-white border-b border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                        <div class="flex items-center gap-3">
+                            <div class="w-10 h-10 rounded-2xl bg-slate-800 text-white flex items-center justify-center shadow-sm shrink-0">
+                                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
+                            </div>
+                            <div>
+                                <div class="flex items-center gap-2">
+                                    <h3 class="text-base sm:text-lg font-bold text-slate-900">🧾 ინვოისები</h3>
+                                    <span id="invoices-count-badge" class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-slate-200 text-slate-800">0</span>
+                                </div>
+                                <p class="text-xs text-slate-500">სპეციალური განყოფილება შესყიდვებისა და მიწოდების ინვოისებისთვის</p>
+                            </div>
+                        </div>
+
+                        <button type="button" onclick="openDocumentUploadModal('invoice')" class="inline-flex items-center justify-center gap-2 px-4 sm:px-5 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-900 text-white text-xs sm:text-sm font-semibold shadow-sm transition cursor-pointer shrink-0">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M12 4v16m8-8H4"/></svg>
+                            <span>ინვოისის ატვირთვა</span>
+                        </button>
+                    </div>
+
+                    <div class="p-5 sm:p-6">
+                        <div id="invoices-grid" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4"></div>
+
+                        <div id="invoices-empty" class="hidden rounded-2xl border border-dashed border-slate-300 bg-slate-50/70 py-10 px-4 text-center">
+                            <div class="text-2xl mb-2">🧾</div>
+                            <h4 class="text-sm font-bold text-slate-800 mb-1">ინვოისები ჯერ არ არის ატვირთული</h4>
+                            <p class="text-xs text-slate-500 max-w-sm mx-auto mb-3">ატვირთეთ ინვოისი და მიანიჭეთ სასურველი სახელი მარტივი მოსაძებნად.</p>
+                            <button type="button" onclick="openDocumentUploadModal('invoice')" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-900 text-white text-xs font-semibold transition cursor-pointer">
+                                <span>+ ინვოისის ატვირთვა</span>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 2. ქვედა განყოფილება: სხვა დოკუმენტები -->
+                <div class="bg-white rounded-3xl border border-slate-200/90 shadow-sm overflow-hidden">
+                    <div class="px-5 sm:px-6 py-4 bg-gradient-to-r from-slate-50 to-white border-b border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                        <div class="flex items-center gap-3">
+                            <div class="w-10 h-10 rounded-2xl bg-indigo-600 text-white flex items-center justify-center shadow-sm shrink-0">
+                                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 7v10a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-6l-2-2H5a2 2 0 00-2 2z"/></svg>
+                            </div>
+                            <div>
+                                <div class="flex items-center gap-2">
+                                    <h3 class="text-base sm:text-lg font-bold text-slate-900">📁 სხვა დოკუმენტები</h3>
+                                    <span id="general-docs-count-badge" class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-indigo-50 text-indigo-700 border border-indigo-100">0</span>
+                                </div>
+                                <p class="text-xs text-slate-500">ხელშეკრულებები, ზედნადებები, სერტიფიკატები და სხვა ფაილები</p>
+                            </div>
+                        </div>
+
+                        <button type="button" onclick="openDocumentUploadModal('general')" class="inline-flex items-center justify-center gap-2 px-4 sm:px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs sm:text-sm font-semibold shadow-sm transition cursor-pointer shrink-0">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M12 4v16m8-8H4"/></svg>
+                            <span>დოკუმენტის ატვირთვა</span>
+                        </button>
+                    </div>
+
+                    <div class="p-5 sm:p-6">
+                        <div id="general-docs-grid" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4"></div>
+
+                        <div id="general-docs-empty" class="hidden rounded-2xl border border-dashed border-slate-300 bg-slate-50/70 py-10 px-4 text-center">
+                            <div class="text-2xl mb-2">📁</div>
+                            <h4 class="text-sm font-bold text-slate-800 mb-1">სხვა დოკუმენტები ჯერ არ არის ატვირთული</h4>
+                            <p class="text-xs text-slate-500 max-w-sm mx-auto mb-3">ატვირთეთ ნებისმიერი ფაილი და მიანიჭეთ სასურველი დასახელება.</p>
+                            <button type="button" onclick="openDocumentUploadModal('general')" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold transition cursor-pointer">
+                                <span>+ დოკუმენტის ატვირთვა</span>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+            </section>
+
+        </main>
+    </div>
+
+
+    <!-- Firebase SDK (Modular v10) -->
+    <script type="module">
+        import { initializeApp, getApps, deleteApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+        import { 
+            getFirestore, collection, doc, setDoc, addDoc, updateDoc, deleteDoc, 
+            onSnapshot, writeBatch 
+        } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+        // =========================================================================
+        // 0. ავტორიზაცია და localStorage სესია
+        // =========================================================================
+        const AUTH_USER = 'admin';
+        const AUTH_PASS = '$pecialNeeds17';
+        const AUTH_STORAGE_KEY = 'smb_auth_session_v1';
+
+        let appInitialized = false;
+
+        function isAuthenticated() {
+            try {
+                const raw = localStorage.getItem(AUTH_STORAGE_KEY);
+                if (!raw) return false;
+                const session = JSON.parse(raw);
+                return session && session.authenticated === true && session.user === AUTH_USER;
+            } catch {
+                return false;
+            }
+        }
+
+        function setAuthenticatedSession() {
+            localStorage.setItem(AUTH_STORAGE_KEY, JSON.stringify({
+                authenticated: true,
+                user: AUTH_USER,
+                loggedInAt: Date.now()
+            }));
+        }
+
+        function clearAuthenticatedSession() {
+            localStorage.removeItem(AUTH_STORAGE_KEY);
+        }
+
+        window.handleLogin = function(e) {
+            e.preventDefault();
+            const username = document.getElementById('login-username').value.trim();
+            const password = document.getElementById('login-password').value;
+            const errorEl = document.getElementById('login-error');
+
+            if (username === AUTH_USER && password === AUTH_PASS) {
+                errorEl.classList.add('hidden');
+                setAuthenticatedSession();
+                unlockApp();
+            } else {
+                errorEl.classList.remove('hidden');
+            }
+        };
+
+        window.handleLogout = async function() {
+            clearAuthenticatedSession();
+            for (const unsub of unsubscribers) unsub();
+            unsubscribers = [];
+            for (const app of getApps()) {
+                await deleteApp(app);
+            }
+            db = null;
+            isFirebaseConnected = false;
+            transactions = [];
+            clients = [];
+            documentsList = [];
+
+            document.getElementById('app-shell').classList.add('hidden');
+            document.getElementById('login-screen').classList.remove('hidden');
+            document.getElementById('login-password').value = '';
+        };
+
+        async function unlockApp() {
+            document.getElementById('login-screen').classList.add('hidden');
+            document.getElementById('app-shell').classList.remove('hidden');
+
+            if (!appInitialized) {
+                appInitialized = true;
+                const today = new Date().toISOString().split('T')[0];
+                document.getElementById('client-date').value = today;
+                document.getElementById('doc-date').value = today;
+            }
+
+            const savedConfigRaw = localStorage.getItem(FB_CONFIG_STORAGE_KEY);
+            const configToUse = HARDCODED_FIREBASE_CONFIG || (savedConfigRaw ? JSON.parse(savedConfigRaw) : null);
+
+            if (configToUse && configToUse.projectId) {
+                await initFirebaseConnection(configToUse);
+            } else {
+                updateDbStatusUI(false, 'Firestore: არ არის დაკავშირებული');
+                renderAllViews();
+            }
+        }
+
+        // =========================================================================
+        // 1. საწყისი კონფიგურაცია და გლობალური მდგომარეობა
+        // =========================================================================
+        const HARDCODED_FIREBASE_CONFIG = {
+            "apiKey": "AIzaSyCaZyKOf84OijRoVLy-SCp1RmeZlYWEMB0",
+            "authDomain": "formula-supplements.firebaseapp.com",
+            "projectId": "formula-supplements",
+            "storageBucket": "formula-supplements.firebasestorage.app",
+            "messagingSenderId": "1003970021459",
+            "appId": "1:1003970021459:web:590fd858a40a3a109c9ea6",
+            "measurementId": "G-ZCJ14VE1FG"
+        };
+        
+        const FB_CONFIG_STORAGE_KEY = 'smb_firebase_config_v1';
+
+        const defaultCategories = {
+            expense: [
+                'პარტიის შესყიდვა',
+                'რეკლამა',
+                'შეფუთვა',
+                'გაგზავნა',
+                'ბენზინი',
+                'სხვა ხარჯი'
+            ],
+            income: [
+                'პროდუქტი 1',
+                'პროდუქტი 2'
+            ]
+        };
+
+        const AVAILABLE_UNITS = ['ცალი', 'შეკვრა', 'კგ', 'გრ', 'ლიტრი', 'მომსახურება'];
+
+        let db = null;
+        let isFirebaseConnected = false;
+        let unsubscribers = [];
+
+        let categories = JSON.parse(JSON.stringify(defaultCategories));
+        let transactions = [];
+        let clients = [];
+        let documentsList = [];
+
+        let modalEditingOriginalDate = null;
+        let modalRemovedTxIds = [];
+        let modalDraftItems = {
+            income: [],
+            expense: []
+        };
+
+        let expenseChartInstance = null;
+        let incomeChartInstance = null;
+
+        // ნაცრისფერი ტონით ჩანაცვლებული პალიტრა (ყვითლის გარეშე)
+        const expenseColors = ['#e11d48', '#64748b', '#475569', '#8b5cf6', '#ec4899', '#94a3b8', '#06b6d4'];
+        const incomeColors = ['#10b981', '#3b82f6', '#6366f1', '#14b8a6', '#84cc16', '#0ea5e9'];
+
+        // =========================================================================
+        // 1.5 IndexedDB ლოკალური საცავი დიდი ფაილებისთვის (>750KB)
+        // =========================================================================
+        const IDB_NAME = 'smb_documents_files_db';
+        const IDB_STORE = 'files';
+
+        function openFilesIDB() {
+            return new Promise((resolve, reject) => {
+                const req = indexedDB.open(IDB_NAME, 1);
+                req.onupgradeneeded = (e) => {
+                    const idb = e.target.result;
+                    if (!idb.objectStoreNames.contains(IDB_STORE)) {
+                        idb.createObjectStore(IDB_STORE, { keyPath: 'id' });
+                    }
+                };
+                req.onsuccess = () => resolve(req.result);
+                req.onerror = () => reject(req.error);
+            });
+        }
+
+        async function saveFileToIDB(id, dataUrl) {
+            try {
+                const idb = await openFilesIDB();
+                return new Promise((resolve, reject) => {
+                    const tx = idb.transaction(IDB_STORE, 'readwrite');
+                    tx.objectStore(IDB_STORE).put({ id, dataUrl });
+                    tx.oncomplete = () => resolve(true);
+                    tx.onerror = () => reject(tx.error);
+                });
+            } catch (e) {
+                console.warn('IDB save warning:', e);
+                return false;
+            }
+        }
+
+        async function getFileFromIDB(id) {
+            try {
+                const idb = await openFilesIDB();
+                return new Promise((resolve) => {
+                    const tx = idb.transaction(IDB_STORE, 'readonly');
+                    const req = tx.objectStore(IDB_STORE).get(id);
+                    req.onsuccess = () => resolve(req.result ? req.result.dataUrl : null);
+                    req.onerror = () => resolve(null);
+                });
+            } catch {
+                return null;
+            }
+        }
+
+        async function deleteFileFromIDB(id) {
+            try {
+                const idb = await openFilesIDB();
+                return new Promise((resolve) => {
+                    const tx = idb.transaction(IDB_STORE, 'readwrite');
+                    tx.objectStore(IDB_STORE).delete(id);
+                    tx.oncomplete = () => resolve(true);
+                    tx.onerror = () => resolve(false);
+                });
+            } catch {
+                return false;
+            }
+        }
+
+        // =========================================================================
+        // 2. ინიციალიზაცია და Firebase Firestore კავშირი
+        // =========================================================================
+        document.addEventListener('DOMContentLoaded', () => {
+            if (isAuthenticated()) {
+                unlockApp();
+            } else {
+                document.getElementById('login-screen').classList.remove('hidden');
+                document.getElementById('app-shell').classList.add('hidden');
+            }
+        });
+
+        async function initFirebaseConnection(config) {
+            if (!isAuthenticated()) return;
+            try {
+                for (const unsub of unsubscribers) unsub();
+                unsubscribers = [];
+                for (const app of getApps()) {
+                    await deleteApp(app);
+                }
+
+                const app = initializeApp(config);
+                db = getFirestore(app);
+                isFirebaseConnected = true;
+
+                updateDbStatusUI(true, `Firestore: ${config.projectId}`);
+                document.getElementById('firebase-setup-banner').classList.add('hidden');
+
+                subscribeToFirestoreCollections();
+                showToast('Firebase Firestore წარმატებით დაუკავშირდა!', 'success');
+            } catch (error) {
+                console.error('Firebase init error:', error);
+                isFirebaseConnected = false;
+                updateDbStatusUI(false, 'Firestore: კავშირის შეცდომა');
+                showToast('Firebase კონფიგურაცია არასწორია: ' + error.message, 'error');
+            }
+        }
+
+        function subscribeToFirestoreCollections() {
+            if (!db || !isAuthenticated()) return;
+
+            const unsubTx = onSnapshot(collection(db, 'transactions'), (snapshot) => {
+                transactions = snapshot.docs.map(d => ({ id: d.id, ...d.data() }));
+                renderAllViews();
+            }, (err) => {
+                console.error('Transactions snapshot error:', err);
+                showToast('Firestore წვდომის შეცდომა (შეამოწმეთ Firestore Rules)', 'error');
+            });
+
+            const unsubClients = onSnapshot(collection(db, 'clients'), (snapshot) => {
+                clients = snapshot.docs.map(d => ({ id: d.id, ...d.data() }));
+                renderClients();
+            });
+
+            const unsubDocs = onSnapshot(collection(db, 'documents'), (snapshot) => {
+                documentsList = snapshot.docs.map(d => ({ id: d.id, ...d.data() }));
+                renderDocuments();
+            });
+
+            const unsubCats = onSnapshot(doc(db, 'settings', 'categories'), (docSnap) => {
+                if (docSnap.exists()) {
+                    const data = docSnap.data();
+                    categories = {
+                        expense: Array.isArray(data.expense) && data.expense.length ? data.expense : defaultCategories.expense,
+                        income: Array.isArray(data.income) && data.income.length ? data.income : defaultCategories.income
+                    };
+                } else {
+                    setDoc(doc(db, 'settings', 'categories'), defaultCategories).catch(() => {});
+                }
+                renderModalCatalogChips();
+                if (!document.getElementById('entry-modal').classList.contains('hidden')) {
+                    renderModalRows();
+                }
+                renderAllViews();
+            });
+
+            unsubscribers.push(unsubTx, unsubClients, unsubDocs, unsubCats);
+        }
+
+        function updateDbStatusUI(connected, label) {
+            const btn = document.getElementById('db-status-btn');
+            const dot = document.getElementById('db-status-dot');
+            const text = document.getElementById('db-status-text');
+            text.textContent = label;
+
+            if (connected) {
+                btn.className = 'inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-800 border border-emerald-200 hover:bg-emerald-100 transition cursor-pointer';
+                dot.className = 'w-2 h-2 rounded-full bg-emerald-500 animate-pulse';
+            } else {
+                btn.className = 'inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold bg-slate-100 text-slate-700 border border-slate-300 hover:bg-slate-200 transition cursor-pointer';
+                dot.className = 'w-2 h-2 rounded-full bg-slate-500';
+            }
+        }
+
+        function ensureFirebaseReady() {
+            if (!isAuthenticated()) {
+                document.getElementById('login-screen').classList.remove('hidden');
+                return false;
+            }
+            if (!isFirebaseConnected || !db) {
+                showToast('ჯერ დააკავშირეთ Firebase Firestore (ზედა ღილაკიდან)', 'error');
+                openFirebaseModal();
+                return false;
+            }
+            return true;
+        }
+
+        window.openFirebaseModal = function() {
+            const modal = document.getElementById('firebase-modal');
+            const saved = localStorage.getItem(FB_CONFIG_STORAGE_KEY);
+            if (saved) {
+                document.getElementById('firebase-config-input').value = JSON.stringify(JSON.parse(saved), null, 2);
+            }
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        };
+
+        window.closeFirebaseModal = function() {
+            const modal = document.getElementById('firebase-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        };
+
+        window.saveFirebaseConfigFromModal = function() {
+            let raw = document.getElementById('firebase-config-input').value.trim();
+            if (!raw) {
+                showToast('ჩასვით firebaseConfig ობიექტი', 'error');
+                return;
+            }
+            try {
+                const firstBrace = raw.indexOf('{');
+                const lastBrace = raw.lastIndexOf('}');
+                if (firstBrace !== -1 && lastBrace !== -1) {
+                    raw = raw.slice(firstBrace, lastBrace + 1);
+                }
+                const normalizedJson = raw.replace(/([{,]\s*)([a-zA-Z0-9_]+)\s*:/g, '$1"$2":').replace(/'/g, '"');
+                const parsed = JSON.parse(normalizedJson);
+
+                if (!parsed.apiKey || !parsed.projectId) {
+                    throw new Error('აკლია apiKey ან projectId');
+                }
+
+                localStorage.setItem(FB_CONFIG_STORAGE_KEY, JSON.stringify(parsed));
+                closeFirebaseModal();
+                initFirebaseConnection(parsed);
+            } catch (e) {
+                showToast('ფორმატი ვერ წაიკითხა: ' + e.message, 'error');
+            }
+        };
+
+        window.disconnectFirebase = async function() {
+            localStorage.removeItem(FB_CONFIG_STORAGE_KEY);
+            for (const unsub of unsubscribers) unsub();
+            unsubscribers = [];
+            db = null;
+            isFirebaseConnected = false;
+            transactions = [];
+            clients = [];
+            documentsList = [];
+            updateDbStatusUI(false, 'Firestore: არ არის დაკავშირებული');
+            document.getElementById('firebase-setup-banner').classList.remove('hidden');
+            closeFirebaseModal();
+            renderAllViews();
+            showToast('Firebase კავშირი გაითიშა', 'info');
+        };
+
+        // =========================================================================
+        // 3. თაბების ნავიგაცია
+        // =========================================================================
+        window.switchTab = function(tabName) {
+            const tabs = ['entries', 'clients', 'analytics', 'documents'];
+            tabs.forEach(t => {
+                const viewEl = document.getElementById(`view-${t}`);
+                const btnEl = document.getElementById(`tab-btn-${t}`);
+                if (t === tabName) {
+                    viewEl.classList.remove('hidden');
+                    btnEl.className = 'flex-1 lg:flex-initial whitespace-nowrap flex items-center justify-center gap-1.5 px-3.5 sm:px-4 py-2 rounded-lg text-xs sm:text-sm font-semibold transition-all bg-white text-indigo-600 shadow-sm cursor-pointer';
+                } else {
+                    viewEl.classList.add('hidden');
+                    btnEl.className = 'flex-1 lg:flex-initial whitespace-nowrap flex items-center justify-center gap-1.5 px-3.5 sm:px-4 py-2 rounded-lg text-xs sm:text-sm font-semibold transition-all text-slate-600 hover:text-slate-900 cursor-pointer';
+                }
+            });
+
+            if (tabName === 'clients') renderClients();
+            if (tabName === 'analytics') updateAnalytics();
+            if (tabName === 'documents') renderDocuments();
+        };
+
+        function renderAllViews() {
+            renderDayCards();
+            renderClients();
+            renderDocuments();
+            if (!document.getElementById('view-analytics').classList.contains('hidden')) {
+                updateAnalytics();
+            }
+        }
+
+        // =========================================================================
+        // 4. დღის ქარდების რენდერი (ოპერაციების მთავარი ხედი)
+        // =========================================================================
+        window.renderDayCards = function() {
+            const search = (document.getElementById('day-cards-search')?.value || '').toLowerCase().trim();
+            const grid = document.getElementById('day-cards-grid');
+            const emptyState = document.getElementById('empty-state');
+            const countBadge = document.getElementById('days-count-badge');
+
+            const filteredTx = transactions.filter(t => {
+                if (!search) return true;
+                return (t.category || '').toLowerCase().includes(search) ||
+                       (t.batchProduct || '').toLowerCase().includes(search) ||
+                       (t.note || '').toLowerCase().includes(search) ||
+                       (t.date || '').includes(search);
+            });
+
+            const groupedByDate = {};
+            filteredTx.forEach(t => {
+                const d = t.date || 'უცნობი თარიღი';
+                if (!groupedByDate[d]) {
+                    groupedByDate[d] = { date: d, incomes: [], expenses: [] };
+                }
+                if (t.type === 'income') groupedByDate[d].incomes.push(t);
+                else groupedByDate[d].expenses.push(t);
+            });
+
+            const sortedDates = Object.keys(groupedByDate).sort((a, b) => b.localeCompare(a));
+            countBadge.textContent = `${sortedDates.length} დღე`;
+            grid.innerHTML = '';
+
+            if (sortedDates.length === 0) {
+                emptyState.classList.remove('hidden');
+                return;
+            }
+            emptyState.classList.add('hidden');
+
+            sortedDates.forEach(dateKey => {
+                const dayGroup = groupedByDate[dateKey];
+                dayGroup.incomes.sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0));
+                dayGroup.expenses.sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0));
+
+                const dayIncomeSum = dayGroup.incomes.reduce((sum, i) => sum + Number(i.amount || 0), 0);
+                const dayExpenseSum = dayGroup.expenses.reduce((sum, e) => sum + Number(e.amount || 0), 0);
+                const dayNet = dayIncomeSum - dayExpenseSum;
+
+                const card = document.createElement('article');
+                card.className = 'bg-white rounded-3xl border border-slate-200/90 shadow-sm hover:shadow-md transition-shadow overflow-hidden flex flex-col';
+
+                const incomesHtml = dayGroup.incomes.length > 0
+                    ? dayGroup.incomes.map(item => renderCardLineItem(item, 'income')).join('')
+                    : `<p class="text-xs text-slate-400 italic py-1.5">შემოსავალი არ ფიქსირდება</p>`;
+
+                const expensesHtml = dayGroup.expenses.length > 0
+                    ? dayGroup.expenses.map(item => renderCardLineItem(item, 'expense')).join('')
+                    : `<p class="text-xs text-slate-400 italic py-1.5">გასავალი არ ფიქსირდება</p>`;
+
+                card.innerHTML = `
+                    <div class="px-5 sm:px-6 py-4 bg-gradient-to-r from-slate-50 to-white border-b border-slate-200/80 flex items-center justify-between gap-3">
+                        <div>
+                            <h3 class="text-base sm:text-lg font-bold text-slate-900 tracking-tight">${formatGeorgianDayTitle(dateKey)}</h3>
+                            <div class="flex flex-wrap items-center gap-2 mt-1 text-[11px] font-semibold">
+                                <span class="text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-md border border-emerald-200/60">+${formatCurrency(dayIncomeSum)}</span>
+                                <span class="text-rose-700 bg-rose-50 px-2 py-0.5 rounded-md border border-rose-200/60">−${formatCurrency(dayExpenseSum)}</span>
+                                <span class="text-slate-600 bg-slate-100 px-2 py-0.5 rounded-md">ნაშთი: ${dayNet >= 0 ? '+' : ''}${formatCurrency(dayNet)}</span>
+                            </div>
+                        </div>
+
+                        <div class="flex items-center gap-1.5 shrink-0">
+                            <button type="button" onclick="openEditDayModal('${dateKey}')" title="დღის რედაქტირება / ჩამატება" class="w-9 h-9 rounded-xl text-slate-500 hover:text-indigo-600 hover:bg-indigo-50 border border-transparent hover:border-indigo-100 flex items-center justify-center transition cursor-pointer">
+                                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z"/></svg>
+                            </button>
+                            <button type="button" onclick="deleteEntireDay('${dateKey}')" title="მთლიანი დღის წაშლა" class="w-9 h-9 rounded-xl text-slate-500 hover:text-rose-600 hover:bg-rose-50 border border-transparent hover:border-rose-100 flex items-center justify-center transition cursor-pointer">
+                                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="p-5 sm:p-6 space-y-5 flex-1">
+                        <div>
+                            <div class="flex items-center justify-between mb-2.5">
+                                <span class="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-emerald-700">
+                                    <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
+                                    შემოსავალი
+                                </span>
+                                <span class="text-xs font-bold text-emerald-700">${formatCurrency(dayIncomeSum)}</span>
+                            </div>
+                            <div class="divide-y divide-slate-100 rounded-2xl bg-emerald-50/25 border border-emerald-100/80 px-3.5 py-1">
+                                ${incomesHtml}
+                            </div>
+                        </div>
+
+                        <div class="border-t border-slate-200/80"></div>
+
+                        <div>
+                            <div class="flex items-center justify-between mb-2.5">
+                                <span class="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-rose-700">
+                                    <span class="w-2 h-2 rounded-full bg-rose-500"></span>
+                                    გასავალი
+                                </span>
+                                <span class="text-xs font-bold text-rose-700">${formatCurrency(dayExpenseSum)}</span>
+                            </div>
+                            <div class="divide-y divide-slate-100 rounded-2xl bg-rose-50/25 border border-rose-100/80 px-3.5 py-1">
+                                ${expensesHtml}
+                            </div>
+                        </div>
+                    </div>
+                `;
+
+                grid.appendChild(card);
+            });
+        };
+
+        function renderCardLineItem(item, type) {
+            const isIncome = type === 'income';
+            const sign = isIncome ? '+' : '−';
+            const amountColor = isIncome ? 'text-emerald-700' : 'text-rose-700';
+            const unitLabel = escapeHtml(item.unit || 'ცალი');
+            const qtyText = item.quantity ? `<span class="inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-semibold bg-white border border-slate-200/80 text-slate-600 ml-1">${item.quantity} ${unitLabel}</span>` : '';
+            const batchBadge = item.batchProduct
+                ? `<span class="text-xs font-semibold text-indigo-600">(${escapeHtml(item.batchProduct)})</span>`
+                : '';
+            const noteHtml = item.note
+                ? `<p class="text-xs text-slate-500 mt-1 pl-2 border-l-2 ${isIncome ? 'border-emerald-300' : 'border-rose-300'} leading-relaxed">${escapeHtml(item.note)}</p>`
+                : '';
+
+            return `
+                <div class="group py-2.5 flex items-start justify-between gap-3">
+                    <div class="min-w-0 flex-1">
+                        <div class="flex flex-wrap items-baseline gap-1.5 text-sm leading-snug">
+                            <span class="font-bold ${amountColor} whitespace-nowrap">${sign} ${formatCurrency(item.amount)}</span>
+                            <span class="text-slate-400">—</span>
+                            <span class="font-semibold text-slate-800 break-words">${escapeHtml(item.category)} ${batchBadge}</span>
+                            ${qtyText}
+                        </div>
+                        ${noteHtml}
+                    </div>
+
+                    <div class="flex items-center gap-1 opacity-75 group-hover:opacity-100 transition-opacity shrink-0">
+                        <button type="button" onclick="openSingleEditModal('${item.id}')" title="ჩანაწერის რედაქტირება" class="p-1.5 rounded-lg text-slate-400 hover:text-indigo-600 hover:bg-white transition cursor-pointer">
+                            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z"/></svg>
+                        </button>
+                        <button type="button" onclick="deleteSingleTransaction('${item.id}')" title="ჩანაწერის წაშლა" class="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-white transition cursor-pointer">
+                            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
+                        </button>
+                    </div>
+                </div>
+            `;
+        }
+
+        // =========================================================================
+        // 5. მოდალი: „აღრიცხვის დამატება“ და დღის ქარდის რედაქტირება
+        // =========================================================================
+        window.openNewEntryModal = function() {
+            if (!ensureFirebaseReady()) return;
+            modalEditingOriginalDate = null;
+            modalRemovedTxIds = [];
+
+            const today = new Date().toISOString().split('T')[0];
+            document.getElementById('modal-entry-date').value = today;
+            document.getElementById('entry-modal-title').textContent = 'აღრიცხვის დამატება';
+            document.getElementById('modal-save-btn').textContent = 'შენახვა';
+            document.getElementById('modal-catalog-box').classList.add('hidden');
+
+            modalDraftItems = {
+                income: [createEmptyDraftItem('income')],
+                expense: []
+            };
+
+            renderModalCatalogChips();
+            renderModalRows();
+
+            const modal = document.getElementById('entry-modal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        };
+
+        window.openEditDayModal = function(dateKey) {
+            if (!ensureFirebaseReady()) return;
+            modalEditingOriginalDate = dateKey;
+            modalRemovedTxIds = [];
+
+            document.getElementById('modal-entry-date').value = dateKey;
+            document.getElementById('entry-modal-title').textContent = `რედაქტირება — ${formatGeorgianDayTitle(dateKey)}`;
+            document.getElementById('modal-save-btn').textContent = 'ცვლილებების შენახვა';
+            document.getElementById('modal-catalog-box').classList.add('hidden');
+
+            const dayTxs = transactions.filter(t => t.date === dateKey);
+            modalDraftItems = {
+                income: dayTxs.filter(t => t.type === 'income').map(t => ({
+                    id: t.id,
+                    amount: t.amount,
+                    quantity: t.quantity || 1,
+                    unit: t.unit || 'ცალი',
+                    category: t.category,
+                    batchProduct: t.batchProduct || '',
+                    note: t.note || '',
+                    createdAt: t.createdAt || Date.now()
+                })),
+                expense: dayTxs.filter(t => t.type === 'expense').map(t => ({
+                    id: t.id,
+                    amount: t.amount,
+                    quantity: t.quantity || 1,
+                    unit: t.unit || 'ცალი',
+                    category: t.category,
+                    batchProduct: t.batchProduct || (categories.income[0] || ''),
+                    note: t.note || '',
+                    createdAt: t.createdAt || Date.now()
+                }))
+            };
+
+            renderModalCatalogChips();
+            renderModalRows();
+
+            const modal = document.getElementById('entry-modal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        };
+
+        window.closeEntryModal = function() {
+            const modal = document.getElementById('entry-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        };
+
+        function createEmptyDraftItem(type) {
+            const defaultCat = type === 'income'
+                ? (categories.income[0] || 'პროდუქტი 1')
+                : (categories.expense[0] || 'რეკლამა');
+            return {
+                id: null,
+                amount: '',
+                quantity: 1,
+                unit: 'ცალი',
+                category: defaultCat,
+                batchProduct: categories.income[0] || '',
+                note: '',
+                createdAt: Date.now()
+            };
+        }
+
+        window.addModalItemRow = function(type) {
+            modalDraftItems[type].push(createEmptyDraftItem(type));
+            renderModalRows();
+        };
+
+        window.removeModalItemRow = function(type, index) {
+            const removed = modalDraftItems[type][index];
+            if (removed && removed.id) {
+                modalRemovedTxIds.push(removed.id);
+            }
+            modalDraftItems[type].splice(index, 1);
+            renderModalRows();
+        };
+
+        window.updateModalDraftField = function(type, index, field, value) {
+            if (!modalDraftItems[type][index]) return;
+            modalDraftItems[type][index][field] = value;
+
+            if (field === 'category' && type === 'expense') {
+                if (value === 'პარტიის შესყიდვა' && !modalDraftItems[type][index].batchProduct) {
+                    modalDraftItems[type][index].batchProduct = categories.income[0] || '';
+                }
+                renderModalRows();
+            } else if (field === 'amount') {
+                updateModalTotalsPreview();
+            }
+        };
+
+        function renderModalRows() {
+            ['income', 'expense'].forEach(type => {
+                const container = document.getElementById(`modal-${type}-rows`);
+                const emptyEl = document.getElementById(`modal-${type}-empty`);
+                const list = modalDraftItems[type];
+                container.innerHTML = '';
+
+                if (list.length === 0) {
+                    emptyEl.classList.remove('hidden');
+                } else {
+                    emptyEl.classList.add('hidden');
+                }
+
+                const catOptions = categories[type].map(c => `<option value="${escapeHtml(c)}">${escapeHtml(c)}</option>`).join('');
+                const prodOptions = categories.income.map(p => `<option value="${escapeHtml(p)}">${escapeHtml(p)}</option>`).join('');
+                const unitOptions = AVAILABLE_UNITS.map(u => `<option value="${u}">${u}</option>`).join('');
+
+                list.forEach((item, idx) => {
+                    const isBatchPurchase = type === 'expense' && item.category === 'პარტიის შესყიდვა';
+                    const rowEl = document.createElement('div');
+                    rowEl.className = 'bg-white rounded-2xl p-3.5 border border-slate-200/90 shadow-xs space-y-3';
+
+                    rowEl.innerHTML = `
+                        <div class="grid grid-cols-1 sm:grid-cols-12 gap-2.5 items-end">
+                            <div class="sm:col-span-3">
+                                <label class="block text-[11px] font-semibold text-slate-600 mb-1">თანხა (₾) *</label>
+                                <div class="relative">
+                                    <input type="number" min="0.01" step="0.01" required placeholder="0.00"
+                                        value="${item.amount}"
+                                        oninput="updateModalDraftField('${type}', ${idx}, 'amount', this.value)"
+                                        class="w-full rounded-xl border border-slate-300 pl-3 pr-7 py-2 text-sm font-bold text-slate-900 focus:border-indigo-500 focus:outline-none">
+                                    <span class="absolute right-2.5 top-1/2 -translate-y-1/2 text-xs font-bold text-slate-400">₾</span>
+                                </div>
+                            </div>
+
+                            <div class="sm:col-span-4 grid grid-cols-2 gap-1.5">
+                                <div>
+                                    <label class="block text-[11px] font-semibold text-slate-600 mb-1">რაოდენობა</label>
+                                    <input type="number" min="0.01" step="any" required
+                                        value="${item.quantity}"
+                                        oninput="updateModalDraftField('${type}', ${idx}, 'quantity', this.value)"
+                                        class="w-full rounded-xl border border-slate-300 px-2.5 py-2 text-sm text-slate-800 focus:border-indigo-500 focus:outline-none">
+                                </div>
+                                <div>
+                                    <label class="block text-[11px] font-semibold text-slate-600 mb-1">ერთეული</label>
+                                    <select onchange="updateModalDraftField('${type}', ${idx}, 'unit', this.value)"
+                                        class="w-full rounded-xl border border-slate-300 px-2 py-2 text-sm bg-white text-slate-800 focus:border-indigo-500 focus:outline-none">
+                                        ${unitOptions}
+                                    </select>
+                                </div>
+                            </div>
+
+                            <div class="sm:col-span-4">
+                                <label class="block text-[11px] font-semibold text-slate-600 mb-1">${type === 'income' ? 'პროდუქტის სახეობა *' : 'ხარჯის სახეობა *'}</label>
+                                <select onchange="updateModalDraftField('${type}', ${idx}, 'category', this.value)"
+                                    class="w-full rounded-xl border border-slate-300 px-2.5 py-2 text-sm bg-white font-medium text-slate-800 focus:border-indigo-500 focus:outline-none">
+                                    ${catOptions}
+                                </select>
+                            </div>
+
+                            <div class="sm:col-span-1 flex justify-end">
+                                <button type="button" onclick="removeModalItemRow('${type}', ${idx})" title="ამ პუნქტის წაშლა"
+                                    class="w-9 h-9 rounded-xl text-slate-400 hover:text-rose-600 hover:bg-rose-50 border border-slate-200/80 flex items-center justify-center transition cursor-pointer">
+                                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
+                                </button>
+                            </div>
+                        </div>
+
+                        <div class="grid grid-cols-1 ${isBatchPurchase ? 'sm:grid-cols-12' : ''} gap-2.5">
+                            ${isBatchPurchase ? `
+                                <div class="sm:col-span-5">
+                                    <label class="block text-[11px] font-semibold text-indigo-700 mb-1">რომელი პროდუქტის მარაგი ივსება? *</label>
+                                    <select onchange="updateModalDraftField('${type}', ${idx}, 'batchProduct', this.value)"
+                                        class="w-full rounded-xl border border-indigo-200 bg-indigo-50/40 px-2.5 py-1.5 text-xs font-semibold text-slate-800 focus:border-indigo-500 focus:outline-none">
+                                        ${prodOptions}
+                                    </select>
+                                </div>
+                            ` : ''}
+                            <div class="${isBatchPurchase ? 'sm:col-span-7' : ''}">
+                                <input type="text" placeholder="შენიშვნა (არასავალდებულო)..."
+                                    value="${escapeHtml(item.note || '')}"
+                                    oninput="updateModalDraftField('${type}', ${idx}, 'note', this.value)"
+                                    class="w-full rounded-xl border border-slate-200 bg-slate-50/70 px-3 py-1.5 text-xs text-slate-700 focus:bg-white focus:border-indigo-500 focus:outline-none">
+                            </div>
+                        </div>
+                    `;
+
+                    const selects = rowEl.querySelectorAll('select');
+                    selects[0].value = item.unit || 'ცალი';
+                    selects[1].value = categories[type].includes(item.category) ? item.category : categories[type][0];
+                    if (isBatchPurchase && selects[2]) {
+                        selects[2].value = categories.income.includes(item.batchProduct) ? item.batchProduct : (categories.income[0] || '');
+                    }
+
+                    container.appendChild(rowEl);
+                });
+            });
+
+            updateModalTotalsPreview();
+        }
+
+        function updateModalTotalsPreview() {
+            const incSum = modalDraftItems.income.reduce((s, i) => s + (parseFloat(i.amount) || 0), 0);
+            const expSum = modalDraftItems.expense.reduce((s, e) => s + (parseFloat(e.amount) || 0), 0);
+            document.getElementById('modal-preview-income').textContent = formatCurrency(incSum);
+            document.getElementById('modal-preview-expense').textContent = formatCurrency(expSum);
+        }
+
+        window.handleSaveDayRecord = async function(e) {
+            e.preventDefault();
+            if (!ensureFirebaseReady()) return;
+
+            const chosenDate = document.getElementById('modal-entry-date').value;
+            if (!chosenDate) {
+                showToast('აირჩიეთ თარიღი', 'error');
+                return;
+            }
+
+            const totalRows = modalDraftItems.income.length + modalDraftItems.expense.length;
+            if (totalRows === 0 && modalRemovedTxIds.length === 0) {
+                showToast('დაამატეთ მინიმუმ ერთი შემოსავალი ან გასავალი', 'error');
+                return;
+            }
+
+            for (const type of ['income', 'expense']) {
+                for (const item of modalDraftItems[type]) {
+                    const amt = parseFloat(item.amount);
+                    if (isNaN(amt) || amt <= 0) {
+                        showToast('ყველა ჩანაწერს უნდა ჰქონდეს სწორი თანხა (> 0)', 'error');
+                        return;
+                    }
+                }
+            }
+
+            try {
+                const batch = writeBatch(db);
+
+                for (const delId of modalRemovedTxIds) {
+                    batch.delete(doc(db, 'transactions', delId));
+                }
+
+                let orderCounter = 0;
+                for (const type of ['income', 'expense']) {
+                    for (const item of modalDraftItems[type]) {
+                        orderCounter++;
+                        const payload = {
+                            type,
+                            date: chosenDate,
+                            category: item.category,
+                            batchProduct: (type === 'expense' && item.category === 'პარტიის შესყიდვა') ? (item.batchProduct || '') : '',
+                            quantity: parseFloat(item.quantity) || 1,
+                            unit: item.unit || 'ცალი',
+                            amount: parseFloat(item.amount),
+                            note: (item.note || '').trim(),
+                            createdAt: item.createdAt || (Date.now() + orderCounter)
+                        };
+
+                        if (item.id) {
+                            batch.update(doc(db, 'transactions', item.id), payload);
+                        } else {
+                            const newRef = doc(collection(db, 'transactions'));
+                            batch.set(newRef, payload);
+                        }
+                    }
+                }
+
+                await batch.commit();
+                closeEntryModal();
+                showToast(modalEditingOriginalDate ? 'დღის მონაცემები განახლდა!' : 'აღრიცხვა წარმატებით დაემატა!', 'success');
+            } catch (err) {
+                console.error(err);
+                showToast('შენახვის შეცდომა: ' + err.message, 'error');
+            }
+        };
+
+        // =========================================================================
+        // 6. ინდივიდუალური ელემენტის რედაქტირება / წაშლა და დღის წაშლა
+        // =========================================================================
+        window.openSingleEditModal = function(txId) {
+            if (!ensureFirebaseReady()) return;
+            const tx = transactions.find(t => t.id === txId);
+            if (!tx) return;
+
+            document.getElementById('single-edit-id').value = tx.id;
+            document.getElementById('single-edit-type').value = tx.type;
+            document.getElementById('single-edit-date').value = tx.date;
+            document.getElementById('single-edit-amount').value = tx.amount;
+            document.getElementById('single-edit-qty').value = tx.quantity || 1;
+            document.getElementById('single-edit-unit').value = tx.unit || 'ცალი';
+            document.getElementById('single-edit-note').value = tx.note || '';
+
+            const isIncome = tx.type === 'income';
+            document.getElementById('single-edit-title').textContent = isIncome ? 'შემოსავლის რედაქტირება' : 'გასავლის რედაქტირება';
+            document.getElementById('single-edit-cat-label').textContent = isIncome ? 'პროდუქტის სახეობა *' : 'ხარჯის სახეობა *';
+
+            const catSelect = document.getElementById('single-edit-category');
+            catSelect.innerHTML = '';
+            categories[tx.type].forEach(c => {
+                const opt = document.createElement('option');
+                opt.value = c;
+                opt.textContent = c;
+                catSelect.appendChild(opt);
+            });
+            catSelect.value = categories[tx.type].includes(tx.category) ? tx.category : categories[tx.type][0];
+
+            const batchSelect = document.getElementById('single-edit-batch-product');
+            batchSelect.innerHTML = '';
+            categories.income.forEach(p => {
+                const opt = document.createElement('option');
+                opt.value = p;
+                opt.textContent = p;
+                batchSelect.appendChild(opt);
+            });
+            if (tx.batchProduct && categories.income.includes(tx.batchProduct)) {
+                batchSelect.value = tx.batchProduct;
+            }
+
+            toggleSingleEditBatchField();
+
+            const modal = document.getElementById('single-edit-modal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        };
+
+        window.toggleSingleEditBatchField = function() {
+            const type = document.getElementById('single-edit-type').value;
+            const cat = document.getElementById('single-edit-category').value;
+            const wrap = document.getElementById('single-edit-batch-wrap');
+            if (type === 'expense' && cat === 'პარტიის შესყიდვა') {
+                wrap.classList.remove('hidden');
+            } else {
+                wrap.classList.add('hidden');
+            }
+        };
+
+        window.closeSingleEditModal = function() {
+            const modal = document.getElementById('single-edit-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        };
+
+        window.handleSaveSingleEdit = async function(e) {
+            e.preventDefault();
+            if (!ensureFirebaseReady()) return;
+
+            const id = document.getElementById('single-edit-id').value;
+            const type = document.getElementById('single-edit-type').value;
+            const date = document.getElementById('single-edit-date').value;
+            const category = document.getElementById('single-edit-category').value;
+            const amount = parseFloat(document.getElementById('single-edit-amount').value);
+            const quantity = parseFloat(document.getElementById('single-edit-qty').value) || 1;
+            const unit = document.getElementById('single-edit-unit').value || 'ცალი';
+            const note = document.getElementById('single-edit-note').value.trim();
+            const batchProduct = (type === 'expense' && category === 'პარტიის შესყიდვა')
+                ? document.getElementById('single-edit-batch-product').value
+                : '';
+
+            if (!date || !category || isNaN(amount) || amount <= 0) {
+                showToast('შეავსეთ ყველა ველი სწორად', 'error');
+                return;
+            }
+
+            try {
+                await updateDoc(doc(db, 'transactions', id), {
+                    date,
+                    category,
+                    batchProduct,
+                    amount,
+                    quantity,
+                    unit,
+                    note
+                });
+                closeSingleEditModal();
+                showToast('ჩანაწერი განახლდა', 'success');
+            } catch (err) {
+                showToast('განახლების შეცდომა: ' + err.message, 'error');
+            }
+        };
+
+        window.deleteSingleTransaction = function(id) {
+            if (!ensureFirebaseReady()) return;
+            showConfirmModal(
+                'ჩანაწერის წაშლა',
+                'ნამდვილად გსურთ ამ კონკრეტული ჩანაწერის წაშლა?',
+                async () => {
+                    await deleteDoc(doc(db, 'transactions', id));
+                    showToast('ჩანაწერი წაიშალა', 'info');
+                }
+            );
+        };
+
+        window.deleteEntireDay = function(dateKey) {
+            if (!ensureFirebaseReady()) return;
+            const dayItems = transactions.filter(t => t.date === dateKey);
+            if (dayItems.length === 0) return;
+
+            showConfirmModal(
+                'დღის ქარდის წაშლა',
+                `ნამდვილად გსურთ ${formatGeorgianDayTitle(dateKey)}-ის ყველა (${dayItems.length}) ჩანაწერის წაშლა?`,
+                async () => {
+                    const batch = writeBatch(db);
+                    dayItems.forEach(item => batch.delete(doc(db, 'transactions', item.id)));
+                    await batch.commit();
+                    showToast('დღის ჩანაწერები წაიშალა', 'info');
+                }
+            );
+        };
+
+        // =========================================================================
+        // 7. კატეგორიებისა და პროდუქტების მართვა
+        // =========================================================================
+        window.toggleModalCatalogBox = function() {
+            const box = document.getElementById('modal-catalog-box');
+            box.classList.toggle('hidden');
+            if (!box.classList.contains('hidden')) {
+                renderModalCatalogChips();
+            }
+        };
+
+        function renderModalCatalogChips() {
+            ['income', 'expense'].forEach(type => {
+                const container = document.getElementById(`modal-${type}-cats-list`);
+                if (!container) return;
+                container.innerHTML = '';
+
+                categories[type].forEach((cat, idx) => {
+                    const chip = document.createElement('span');
+                    chip.className = 'inline-flex items-center gap-1 px-2 py-1 rounded-md text-xs font-medium bg-slate-50 border border-slate-200 text-slate-700';
+                    chip.innerHTML = `<span>${escapeHtml(cat)}</span>`;
+
+                    const del = document.createElement('button');
+                    del.type = 'button';
+                    del.className = 'text-slate-400 hover:text-rose-600 font-bold px-0.5 cursor-pointer';
+                    del.textContent = '×';
+                    del.onclick = () => removeCatalogItem(type, idx);
+
+                    chip.appendChild(del);
+                    container.appendChild(chip);
+                });
+            });
+        }
+
+        window.addCatalogItem = async function(type) {
+            if (!ensureFirebaseReady()) return;
+            const input = document.getElementById(`new-${type}-cat-input`);
+            const val = input.value.trim();
+            if (!val) {
+                showToast('შეიყვანეთ დასახელება', 'error');
+                return;
+            }
+            if (categories[type].includes(val)) {
+                showToast('ასეთი დასახელება უკვე არსებობს', 'info');
+                return;
+            }
+            categories[type].push(val);
+            await setDoc(doc(db, 'settings', 'categories'), categories);
+            input.value = '';
+            showToast(`"${val}" დაემატა`, 'success');
+        };
+
+        async function removeCatalogItem(type, index) {
+            if (!ensureFirebaseReady()) return;
+            if (categories[type].length <= 1) {
+                showToast('მინიმუმ ერთი ელემენტი უნდა დარჩეს სიაში', 'error');
+                return;
+            }
+            const name = categories[type][index];
+            categories[type].splice(index, 1);
+            await setDoc(doc(db, 'settings', 'categories'), categories);
+            showToast(`"${name}" წაიშალა`, 'info');
+        }
+
+        // =========================================================================
+        // 8. კლიენტების ქარდები, მოდალი და სტატუსების მართვა (Firestore)
+        // =========================================================================
+        function normalizePaymentStatus(client) {
+            if (client.paymentStatus === 'paid' || client.status === 'paid') return 'paid';
+            return 'unpaid';
+        }
+
+        function normalizeDeliveryStatus(client) {
+            if (client.deliveryStatus === 'delivered' || client.status === 'delivered') return 'delivered';
+            return 'undelivered';
+        }
+
+        window.openNewClientModal = function() {
+            if (!ensureFirebaseReady()) return;
+            document.getElementById('client-edit-id').value = '';
+            document.getElementById('client-modal-title').textContent = 'კლიენტის დამატება';
+            document.getElementById('client-modal-save-btn').textContent = 'შენახვა';
+
+            const today = new Date().toISOString().split('T')[0];
+            document.getElementById('client-date').value = today;
+            document.getElementById('client-name').value = '';
+            document.getElementById('client-phone').value = '';
+            document.getElementById('client-address').value = '';
+            document.getElementById('client-note').value = '';
+            document.getElementById('client-payment-status').value = 'unpaid';
+            document.getElementById('client-delivery-status').value = 'undelivered';
+
+            const modal = document.getElementById('client-modal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+            setTimeout(() => document.getElementById('client-name').focus(), 50);
+        };
+
+        window.openEditClientModal = function(clientId) {
+            if (!ensureFirebaseReady()) return;
+            const c = clients.find(item => item.id === clientId);
+            if (!c) return;
+
+            document.getElementById('client-edit-id').value = c.id;
+            document.getElementById('client-modal-title').textContent = 'კლიენტის რედაქტირება';
+            document.getElementById('client-modal-save-btn').textContent = 'ცვლილებების შენახვა';
+
+            document.getElementById('client-date').value = c.date || new Date().toISOString().split('T')[0];
+            document.getElementById('client-name').value = c.name || '';
+            document.getElementById('client-phone').value = c.phone || '';
+            document.getElementById('client-address').value = c.address || '';
+            document.getElementById('client-note').value = c.note || '';
+            document.getElementById('client-payment-status').value = normalizePaymentStatus(c);
+            document.getElementById('client-delivery-status').value = normalizeDeliveryStatus(c);
+
+            const modal = document.getElementById('client-modal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        };
+
+        window.closeClientModal = function() {
+            const modal = document.getElementById('client-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        };
+
+        window.handleSaveClient = async function(e) {
+            e.preventDefault();
+            if (!ensureFirebaseReady()) return;
+
+            const editId = document.getElementById('client-edit-id').value.trim();
+            const date = document.getElementById('client-date').value;
+            const name = document.getElementById('client-name').value.trim();
+            const phone = document.getElementById('client-phone').value.trim();
+            const address = document.getElementById('client-address').value.trim();
+            const note = document.getElementById('client-note').value.trim();
+            const paymentStatus = document.getElementById('client-payment-status').value;
+            const deliveryStatus = document.getElementById('client-delivery-status').value;
+
+            if (!date || !name || !phone || !address) {
+                showToast('შეავსეთ კლიენტის სავალდებულო ველები', 'error');
+                return;
+            }
+
+            const payload = {
+                date,
+                name,
+                phone,
+                address,
+                note,
+                paymentStatus,
+                deliveryStatus,
+                status: paymentStatus
+            };
+
+            try {
+                if (editId) {
+                    await updateDoc(doc(db, 'clients', editId), payload);
+                    showToast('კლიენტის ქარდი განახლდა', 'success');
+                } else {
+                    await addDoc(collection(db, 'clients'), {
+                        ...payload,
+                        createdAt: Date.now()
+                    });
+                    showToast('კლიენტის ქარდი დაემატა', 'success');
+                }
+                closeClientModal();
+            } catch (err) {
+                showToast('შენახვის შეცდომა: ' + err.message, 'error');
+            }
+        };
+
+        window.updateClientPaymentStatus = async function(clientId, newStatus) {
+            if (!ensureFirebaseReady()) return;
+            try {
+                await updateDoc(doc(db, 'clients', clientId), {
+                    paymentStatus: newStatus,
+                    status: newStatus
+                });
+                showToast(newStatus === 'paid' ? 'სტატუსი: გადახდილია' : 'სტატუსი: გადასახდელია', 'success');
+            } catch (err) {
+                showToast('სტატუსის განახლება ვერ მოხერხდა: ' + err.message, 'error');
+            }
+        };
+
+        window.updateClientDeliveryStatus = async function(clientId, newStatus) {
+            if (!ensureFirebaseReady()) return;
+            try {
+                await updateDoc(doc(db, 'clients', clientId), {
+                    deliveryStatus: newStatus
+                });
+                showToast(newStatus === 'delivered' ? 'სტატუსი: მიწოდებულია' : 'სტატუსი: მისაწოდებელია', 'success');
+            } catch (err) {
+                showToast('სტატუსის განახლება ვერ მოხერხდა: ' + err.message, 'error');
+            }
+        };
+
+        window.deleteClient = function(id) {
+            if (!ensureFirebaseReady()) return;
+            showConfirmModal(
+                'კლიენტის ქარდის წაშლა',
+                'ნამდვილად გსურთ ამ კლიენტის ქარდის წაშლა?',
+                async () => {
+                    await deleteDoc(doc(db, 'clients', id));
+                    showToast('კლიენტის ქარდი წაიშალა', 'info');
+                }
+            );
+        };
+
+        function renderClients() {
+            const search = (document.getElementById('client-search')?.value || '').toLowerCase().trim();
+            const paymentFilter = document.getElementById('client-payment-filter')?.value || 'all';
+            const deliveryFilter = document.getElementById('client-delivery-filter')?.value || 'all';
+
+            let filtered = clients.filter(c => {
+                const payStatus = normalizePaymentStatus(c);
+                const delStatus = normalizeDeliveryStatus(c);
+                const matchPay = paymentFilter === 'all' || payStatus === paymentFilter;
+                const matchDel = deliveryFilter === 'all' || delStatus === deliveryFilter;
+                const matchSearch = !search || 
+                    (c.name || '').toLowerCase().includes(search) ||
+                    (c.phone || '').toLowerCase().includes(search) ||
+                    (c.address || '').toLowerCase().includes(search) ||
+                    (c.note || '').toLowerCase().includes(search);
+                return matchPay && matchDel && matchSearch;
+            });
+
+            filtered.sort((a, b) => (b.date || '').localeCompare(a.date || '') || (b.createdAt || 0) - (a.createdAt || 0));
+
+            document.getElementById('clients-count').textContent = filtered.length;
+            const grid = document.getElementById('clients-cards-grid');
+            const emptyEl = document.getElementById('clients-empty');
+            grid.innerHTML = '';
+
+            if (filtered.length === 0) {
+                emptyEl.classList.remove('hidden');
+                return;
+            }
+            emptyEl.classList.add('hidden');
+
+            filtered.forEach(c => {
+                const payStatus = normalizePaymentStatus(c);
+                const delStatus = normalizeDeliveryStatus(c);
+
+                const paySelectClass = payStatus === 'paid'
+                    ? 'bg-emerald-50 text-emerald-800 border-emerald-200'
+                    : 'bg-slate-100 text-slate-700 border-slate-300';
+
+                const delSelectClass = delStatus === 'delivered'
+                    ? 'bg-indigo-50 text-indigo-800 border-indigo-200'
+                    : 'bg-slate-100 text-slate-700 border-slate-300';
+
+                const noteBlock = c.note && c.note.trim()
+                    ? `<div class="rounded-xl bg-slate-100/80 border border-slate-200/90 px-3.5 py-2.5 text-xs text-slate-700 leading-relaxed">
+                        <span class="font-bold text-slate-800">შენიშვნა:</span> ${escapeHtml(c.note.trim())}
+                       </div>`
+                    : '';
+
+                const card = document.createElement('article');
+                card.className = 'bg-white rounded-3xl border border-slate-200/90 shadow-sm hover:shadow-md transition-all flex flex-col justify-between overflow-hidden';
+
+                card.innerHTML = `
+                    <!-- ზედა ხაზი: თარიღი + კალამი (რედაქტირება) და ნაგვის ყუთი (წაშლა) -->
+                    <div class="px-5 py-3.5 bg-gradient-to-r from-slate-50 to-white border-b border-slate-200/80 flex items-center justify-between gap-2">
+                        <span class="text-sm font-bold text-slate-800">${formatGeorgianDayTitle(c.date)}</span>
+
+                        <div class="flex items-center gap-1 shrink-0">
+                            <button type="button" onclick="openEditClientModal('${c.id}')" title="რედაქტირება" class="w-8 h-8 rounded-xl text-slate-500 hover:text-indigo-600 hover:bg-indigo-50 flex items-center justify-center transition cursor-pointer">
+                                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z"/></svg>
+                            </button>
+                            <button type="button" onclick="deleteClient('${c.id}')" title="წაშლა" class="w-8 h-8 rounded-xl text-slate-500 hover:text-rose-600 hover:bg-rose-50 flex items-center justify-center transition cursor-pointer">
+                                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- ქარდის ძირითადი ინფორმაცია -->
+                    <div class="p-5 space-y-2.5 flex-1">
+                        <h3 class="text-base font-bold text-slate-900 leading-snug">${escapeHtml(c.name)}</h3>
+
+                        <div class="flex items-center gap-2 text-sm text-slate-700 font-mono">
+                            <span class="text-slate-400 font-sans text-xs">📞</span>
+                            <span>${escapeHtml(c.phone)}</span>
+                        </div>
+
+                        <div class="flex items-start gap-2 text-sm text-slate-600 leading-snug">
+                            <span class="text-slate-400 text-xs mt-0.5 shrink-0">📍</span>
+                            <span>${escapeHtml(c.address)}</span>
+                        </div>
+
+                        ${noteBlock}
+                    </div>
+
+                    <!-- ქვედა 2 დროფდაუნი -->
+                    <div class="px-5 py-3.5 bg-slate-50/70 border-t border-slate-200/80 grid grid-cols-2 gap-2.5">
+                        <select onchange="updateClientPaymentStatus('${c.id}', this.value)" aria-label="გადახდის სტატუსი" class="w-full rounded-xl border px-3 py-2 text-xs font-bold cursor-pointer focus:outline-none focus:ring-2 focus:ring-indigo-500/20 transition ${paySelectClass}">
+                            <option value="unpaid" ${payStatus === 'unpaid' ? 'selected' : ''}>გადასახდელია</option>
+                            <option value="paid" ${payStatus === 'paid' ? 'selected' : ''}>გადახდილია</option>
+                        </select>
+
+                        <select onchange="updateClientDeliveryStatus('${c.id}', this.value)" aria-label="მიწოდების სტატუსი" class="w-full rounded-xl border px-3 py-2 text-xs font-bold cursor-pointer focus:outline-none focus:ring-2 focus:ring-indigo-500/20 transition ${delSelectClass}">
+                            <option value="undelivered" ${delStatus === 'undelivered' ? 'selected' : ''}>მისაწოდებელია</option>
+                            <option value="delivered" ${delStatus === 'delivered' ? 'selected' : ''}>მიწოდებულია</option>
+                        </select>
+                    </div>
+                `;
+
+                grid.appendChild(card);
+            });
+        }
+
+        // =========================================================================
+        // 9. ანალიტიკა, დარჩენილი მარაგები და დიაგრამები
+        // =========================================================================
+        window.updateAnalytics = function() {
+            const period = document.getElementById('analytics-period').value;
+            const now = new Date();
+
+            const filtered = transactions.filter(t => {
+                if (period === 'all') return true;
+                const tDate = new Date(t.date);
+                if (period === 'this-month') {
+                    return tDate.getMonth() === now.getMonth() && tDate.getFullYear() === now.getFullYear();
+                }
+                if (period === 'last-30') {
+                    const diffDays = (now - tDate) / (1000 * 60 * 60 * 24);
+                    return diffDays >= 0 && diffDays <= 30;
+                }
+                return true;
+            });
+
+            let totalIncome = 0, incomeCount = 0, totalExpense = 0, expenseCount = 0;
+            const expenseByCat = {}, incomeByCat = {};
+
+            filtered.forEach(t => {
+                if (t.type === 'income') {
+                    totalIncome += Number(t.amount || 0);
+                    incomeCount++;
+                    incomeByCat[t.category] = (incomeByCat[t.category] || 0) + Number(t.amount || 0);
+                } else {
+                    totalExpense += Number(t.amount || 0);
+                    expenseCount++;
+                    expenseByCat[t.category] = (expenseByCat[t.category] || 0) + Number(t.amount || 0);
+                }
+            });
+
+            const netProfit = totalIncome - totalExpense;
+            const margin = totalIncome > 0 ? ((netProfit / totalIncome) * 100).toFixed(1) : 0;
+
+            document.getElementById('kpi-income').textContent = formatCurrency(totalIncome);
+            document.getElementById('kpi-income-count').textContent = `${incomeCount} შემოსავლის ოპერაცია`;
+            document.getElementById('kpi-expense').textContent = formatCurrency(totalExpense);
+            document.getElementById('kpi-expense-count').textContent = `${expenseCount} ხარჯის ოპერაცია`;
+
+            const profitEl = document.getElementById('kpi-profit');
+            profitEl.textContent = (netProfit > 0 ? '+' : '') + formatCurrency(netProfit);
+            profitEl.className = `text-2xl sm:text-3xl font-bold ${netProfit > 0 ? 'text-emerald-600' : netProfit < 0 ? 'text-rose-600' : 'text-slate-900'}`;
+            document.getElementById('kpi-margin').textContent = `მომგებიანობის მარჟა: ${margin}%`;
+
+            renderRemainingStockCards();
+
+            const sortedExpenses = Object.entries(expenseByCat).sort((a, b) => b[1] - a[1]);
+            const sortedIncomes = Object.entries(incomeByCat).sort((a, b) => b[1] - a[1]);
+
+            renderCategoryChart('expenseChart', 'expense-chart-empty', sortedExpenses, expenseColors, 'expense');
+            renderCategoryChart('incomeChart', 'income-chart-empty', sortedIncomes, incomeColors, 'income');
+            renderBreakdownList('expense-breakdown-list', sortedExpenses, totalExpense, expenseColors);
+            renderBreakdownList('income-breakdown-list', sortedIncomes, totalIncome, incomeColors);
+        };
+
+        function renderRemainingStockCards() {
+            const grid = document.getElementById('analytics-stock-grid');
+            grid.innerHTML = '';
+
+            categories.income.forEach(productName => {
+                const purchasedQty = transactions
+                    .filter(t => t.type === 'expense' && t.category === 'პარტიის შესყიდვა' && t.batchProduct === productName)
+                    .reduce((sum, t) => sum + Number(t.quantity || 0), 0);
+
+                const soldQty = transactions
+                    .filter(t => t.type === 'income' && t.category === productName)
+                    .reduce((sum, t) => sum + Number(t.quantity || 0), 0);
+
+                const remaining = purchasedQty - soldQty;
+                const isOut = remaining <= 0;
+                const isLow = remaining > 0 && remaining <= 10;
+
+                const card = document.createElement('div');
+                card.className = `rounded-xl p-4 border ${isOut ? 'border-rose-200 bg-rose-50/30' : isLow ? 'border-slate-300 bg-slate-100/70' : 'border-slate-200 bg-slate-50/50'} flex flex-col justify-between gap-2`;
+                card.innerHTML = `
+                    <div class="flex items-center justify-between gap-2">
+                        <span class="font-bold text-sm text-slate-900">${escapeHtml(productName)}</span>
+                        ${isOut 
+                            ? '<span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-rose-100 text-rose-700">ამოწურულია</span>'
+                            : isLow 
+                                ? '<span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-slate-200 text-slate-800">იწურება</span>'
+                                : '<span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-emerald-100 text-emerald-700">მარაგშია</span>'
+                        }
+                    </div>
+                    <div class="text-2xl font-bold ${isOut ? 'text-rose-600' : isLow ? 'text-slate-700' : 'text-indigo-600'}">
+                        ${remaining} ცალი
+                    </div>
+                    <div class="text-[11px] text-slate-500">
+                        მიღებული: ${purchasedQty} ც. • გაყიდული: ${soldQty} ც.
+                    </div>
+                `;
+                grid.appendChild(card);
+            });
+        }
+
+        function renderCategoryChart(canvasId, emptyId, sortedData, palette, type) {
+            const canvas = document.getElementById(canvasId);
+            const emptyMsg = document.getElementById(emptyId);
+
+            if (type === 'expense' && expenseChartInstance) { expenseChartInstance.destroy(); expenseChartInstance = null; }
+            if (type === 'income' && incomeChartInstance) { incomeChartInstance.destroy(); incomeChartInstance = null; }
+
+            if (sortedData.length === 0) {
+                canvas.classList.add('hidden');
+                emptyMsg.classList.remove('hidden');
+                return;
+            }
+            canvas.classList.remove('hidden');
+            emptyMsg.classList.add('hidden');
+
+            const ctx = canvas.getContext('2d');
+            const chartConfig = {
+                type: 'doughnut',
+                data: {
+                    labels: sortedData.map(i => i[0]),
+                    datasets: [{
+                        data: sortedData.map(i => i[1]),
+                        backgroundColor: sortedData.map((_, idx) => palette[idx % palette.length]),
+                        borderWidth: 2,
+                        borderColor: '#ffffff'
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    cutout: '62%',
+                    plugins: {
+                        legend: { position: 'right', labels: { font: { family: '"Noto Sans Georgian", sans-serif', size: 12 } } }
+                    }
+                }
+            };
+
+            if (type === 'expense') expenseChartInstance = new Chart(ctx, chartConfig);
+            else incomeChartInstance = new Chart(ctx, chartConfig);
+        }
+
+        function renderBreakdownList(containerId, sortedData, totalAmount, palette) {
+            const container = document.getElementById(containerId);
+            container.innerHTML = '';
+            sortedData.forEach(([category, amount], index) => {
+                const percent = totalAmount > 0 ? ((amount / totalAmount) * 100).toFixed(1) : 0;
+                const color = palette[index % palette.length];
+                const row = document.createElement('div');
+                row.className = 'p-2 rounded-xl';
+                row.innerHTML = `
+                    <div class="flex items-center justify-between text-xs mb-1">
+                        <span class="font-semibold text-slate-800">${escapeHtml(category)}</span>
+                        <span class="font-bold text-slate-900">${formatCurrency(amount)} (${percent}%)</span>
+                    </div>
+                    <div class="w-full h-1.5 bg-slate-100 rounded-full overflow-hidden">
+                        <div class="h-full rounded-full" style="width: ${percent}%; background-color: ${color}"></div>
+                    </div>
+                `;
+                container.appendChild(row);
+            });
+        }
+
+        // =========================================================================
+        // 10. დოკუმენტები: ინვოისები და სხვა დოკუმენტები (ატვირთვა, სახელი, გადმოწერა)
+        // =========================================================================
+        window.openDocumentUploadModal = function(section = 'invoice') {
+            if (!ensureFirebaseReady()) return;
+
+            const today = new Date().toISOString().split('T')[0];
+            document.getElementById('doc-section').value = section;
+            document.getElementById('doc-date').value = today;
+            document.getElementById('doc-custom-name').value = '';
+            document.getElementById('doc-note').value = '';
+            document.getElementById('doc-file-input').value = '';
+            document.getElementById('doc-file-label').textContent = 'დააჭირეთ ფაილის ასარჩევად (PDF, Word, Excel, სურათი...)';
+            document.getElementById('doc-file-sublabel').textContent = 'მხარდაჭერილია ნებისმიერი ფორმატი';
+            document.getElementById('doc-upload-modal-title').textContent =
+                section === 'invoice' ? 'ინვოისის ატვირთვა' : 'დოკუმენტის ატვირთვა';
+
+            const modal = document.getElementById('document-upload-modal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+            setTimeout(() => document.getElementById('doc-custom-name').focus(), 50);
+        };
+
+        window.closeDocumentUploadModal = function() {
+            const modal = document.getElementById('document-upload-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        };
+
+        window.handleDocumentFileSelected = function(input) {
+            const file = input.files && input.files[0];
+            if (!file) return;
+
+            document.getElementById('doc-file-label').textContent = file.name;
+            document.getElementById('doc-file-sublabel').textContent = `ზომა: ${formatFileSize(file.size)}`;
+
+            const nameInput = document.getElementById('doc-custom-name');
+            if (!nameInput.value.trim()) {
+                const dotIdx = file.name.lastIndexOf('.');
+                nameInput.value = dotIdx > 0 ? file.name.slice(0, dotIdx) : file.name;
+            }
+        };
+
+        function readFileAsDataURL(file) {
+            return new Promise((resolve, reject) => {
+                const reader = new FileReader();
+                reader.onload = () => resolve(reader.result);
+                reader.onerror = () => reject(new Error('ფაილის წაკითხვა ვერ მოხერხდა'));
+                reader.readAsDataURL(file);
+            });
+        }
+
+        window.handleUploadDocument = async function(e) {
+            e.preventDefault();
+            if (!ensureFirebaseReady()) return;
+
+            const section = document.getElementById('doc-section').value;
+            const date = document.getElementById('doc-date').value;
+            const customName = document.getElementById('doc-custom-name').value.trim();
+            const note = document.getElementById('doc-note').value.trim();
+            const fileInput = document.getElementById('doc-file-input');
+            const file = fileInput.files && fileInput.files[0];
+
+            if (!customName || !file || !date) {
+                showToast('მიუთითეთ დოკუმენტის სახელი, თარიღი და აირჩიეთ ფაილი', 'error');
+                return;
+            }
+
+            const submitBtn = document.getElementById('doc-upload-submit-btn');
+            submitBtn.disabled = true;
+            submitBtn.textContent = 'იტვირთება...';
+
+            try {
+                const dataUrl = await readFileAsDataURL(file);
+                const newDocRef = doc(collection(db, 'documents'));
+                const docId = newDocRef.id;
+
+                const dotIdx = file.name.lastIndexOf('.');
+                const extension = dotIdx > -1 ? file.name.slice(dotIdx + 1).toLowerCase() : 'file';
+
+                // Firestore 1MB ლიმიტის გამო 750KB-მდე ფაილი ინახება პირდაპირ Firestore-ში,
+                // უფრო დიდი ფაილები კი ასევე ლოკალურ IndexedDB-ში უსაფრთხო გადმოწერისთვის.
+                const fitsInFirestore = dataUrl.length <= 750000;
+                await saveFileToIDB(docId, dataUrl);
+
+                const payload = {
+                    section,
+                    name: customName,
+                    originalFileName: file.name,
+                    extension,
+                    mimeType: file.type || 'application/octet-stream',
+                    size: file.size,
+                    date,
+                    note,
+                    storageType: fitsInFirestore ? 'firestore' : 'indexeddb',
+                    fileData: fitsInFirestore ? dataUrl : '',
+                    createdAt: Date.now()
+                };
+
+                await setDoc(newDocRef, payload);
+
+                closeDocumentUploadModal();
+                showToast(
+                    section === 'invoice' ? 'ინვოისი წარმატებით აიტვირთა!' : 'დოკუმენტი წარმატებით აიტვირთა!',
+                    'success'
+                );
+            } catch (err) {
+                console.error(err);
+                showToast('ატვირთვის შეცდომა: ' + err.message, 'error');
+            } finally {
+                submitBtn.disabled = false;
+                submitBtn.textContent = 'ატვირთვა';
+            }
+        };
+
+        window.openDocumentRenameModal = function(docId) {
+            if (!ensureFirebaseReady()) return;
+            const item = documentsList.find(d => d.id === docId);
+            if (!item) return;
+
+            document.getElementById('doc-rename-id').value = item.id;
+            document.getElementById('doc-rename-name').value = item.name || '';
+            document.getElementById('doc-rename-section').value = item.section || 'general';
+            document.getElementById('doc-rename-date').value = item.date || new Date().toISOString().split('T')[0];
+            document.getElementById('doc-rename-note').value = item.note || '';
+
+            const modal = document.getElementById('document-rename-modal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+            setTimeout(() => document.getElementById('doc-rename-name').focus(), 50);
+        };
+
+        window.closeDocumentRenameModal = function() {
+            const modal = document.getElementById('document-rename-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        };
+
+        window.handleSaveDocumentRename = async function(e) {
+            e.preventDefault();
+            if (!ensureFirebaseReady()) return;
+
+            const id = document.getElementById('doc-rename-id').value;
+            const name = document.getElementById('doc-rename-name').value.trim();
+            const section = document.getElementById('doc-rename-section').value;
+            const date = document.getElementById('doc-rename-date').value;
+            const note = document.getElementById('doc-rename-note').value.trim();
+
+            if (!name || !date) {
+                showToast('შეიყვანეთ დოკუმენტის სახელი და თარიღი', 'error');
+                return;
+            }
+
+            try {
+                await updateDoc(doc(db, 'documents', id), {
+                    name,
+                    section,
+                    date,
+                    note
+                });
+                closeDocumentRenameModal();
+                showToast('დოკუმენტის მონაცემები განახლდა', 'success');
+            } catch (err) {
+                showToast('განახლების შეცდომა: ' + err.message, 'error');
+            }
+        };
+
+        window.downloadDocument = async function(docId) {
+            const item = documentsList.find(d => d.id === docId);
+            if (!item) return;
+
+            let dataUrl = item.fileData;
+            if (!dataUrl) {
+                dataUrl = await getFileFromIDB(docId);
+            }
+
+            if (!dataUrl) {
+                showToast('ფაილის შიგთავსი ამ მოწყობილობაზე ვერ მოიძებნა (დიდი ფაილი ატვირთულია სხვა ბრაუზერიდან)', 'error');
+                return;
+            }
+
+            const ext = item.extension ? `.${item.extension}` : '';
+            const cleanBaseName = (item.name || 'document').replace(/[\\/:*?"<>|]/g, '_');
+            const downloadName = cleanBaseName.toLowerCase().endsWith(ext.toLowerCase())
+                ? cleanBaseName
+                : `${cleanBaseName}${ext}`;
+
+            const link = document.createElement('a');
+            link.href = dataUrl;
+            link.download = downloadName;
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+            showToast(`იწერება: ${downloadName}`, 'info');
+        };
+
+        window.deleteDocumentItem = function(docId) {
+            if (!ensureFirebaseReady()) return;
+            const item = documentsList.find(d => d.id === docId);
+            const title = item ? item.name : 'დოკუმენტი';
+
+            showConfirmModal(
+                'დოკუმენტის წაშლა',
+                `ნამდვილად გსურთ "${title}"-ის წაშლა?`,
+                async () => {
+                    await deleteDoc(doc(db, 'documents', docId));
+                    await deleteFileFromIDB(docId);
+                    showToast('დოკუმენტი წაიშალა', 'info');
+                }
+            );
+        };
+
+        window.renderDocuments = function() {
+            const search = (document.getElementById('documents-search')?.value || '').toLowerCase().trim();
+
+            const filtered = documentsList.filter(d => {
+                if (!search) return true;
+                return (d.name || '').toLowerCase().includes(search) ||
+                       (d.originalFileName || '').toLowerCase().includes(search) ||
+                       (d.note || '').toLowerCase().includes(search) ||
+                       (d.date || '').includes(search);
+            });
+
+            filtered.sort((a, b) => (b.date || '').localeCompare(a.date || '') || (b.createdAt || 0) - (a.createdAt || 0));
+
+            const invoices = filtered.filter(d => d.section === 'invoice');
+            const generals = filtered.filter(d => d.section !== 'invoice');
+
+            const totalBadge = document.getElementById('total-docs-count');
+            const invBadge = document.getElementById('invoices-count-badge');
+            const genBadge = document.getElementById('general-docs-count-badge');
+            if (totalBadge) totalBadge.textContent = filtered.length;
+            if (invBadge) invBadge.textContent = invoices.length;
+            if (genBadge) genBadge.textContent = generals.length;
+
+            renderDocumentCardsGrid('invoices-grid', 'invoices-empty', invoices, true);
+            renderDocumentCardsGrid('general-docs-grid', 'general-docs-empty', generals, false);
+        };
+
+        function renderDocumentCardsGrid(gridId, emptyId, items, isInvoice) {
+            const grid = document.getElementById(gridId);
+            const emptyEl = document.getElementById(emptyId);
+            if (!grid || !emptyEl) return;
+
+            grid.innerHTML = '';
+
+            if (items.length === 0) {
+                emptyEl.classList.remove('hidden');
+                return;
+            }
+            emptyEl.classList.add('hidden');
+
+            items.forEach(item => {
+                const extLabel = (item.extension || 'FILE').toUpperCase().slice(0, 6);
+                const badgeClass = isInvoice
+                    ? 'bg-slate-800 text-white'
+                    : 'bg-indigo-50 text-indigo-700 border border-indigo-200';
+
+                const noteHtml = item.note && item.note.trim()
+                    ? `<p class="text-xs text-slate-600 bg-slate-100/80 border border-slate-200/80 rounded-xl px-3 py-2 leading-relaxed">${escapeHtml(item.note.trim())}</p>`
+                    : '';
+
+                const card = document.createElement('article');
+                card.className = 'bg-slate-50/60 hover:bg-white rounded-2xl border border-slate-200/90 p-4 shadow-xs hover:shadow-md transition-all flex flex-col justify-between gap-3.5';
+
+                card.innerHTML = `
+                    <div class="space-y-2.5">
+                        <div class="flex items-start justify-between gap-2">
+                            <div class="flex items-center gap-2 min-w-0">
+                                <span class="px-2 py-1 rounded-lg text-[10px] font-bold tracking-wider shrink-0 ${badgeClass}">${escapeHtml(extLabel)}</span>
+                                <span class="text-xs font-semibold text-slate-500 truncate">${formatGeorgianDayTitle(item.date)}</span>
+                            </div>
+
+                            <div class="flex items-center gap-1 shrink-0">
+                                <button type="button" onclick="openDocumentRenameModal('${item.id}')" title="სახელის გადარქმევა / რედაქტირება" class="w-7 h-7 rounded-lg text-slate-500 hover:text-indigo-600 hover:bg-indigo-50 flex items-center justify-center transition cursor-pointer">
+                                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z"/></svg>
+                                </button>
+                                <button type="button" onclick="deleteDocumentItem('${item.id}')" title="წაშლა" class="w-7 h-7 rounded-lg text-slate-500 hover:text-rose-600 hover:bg-rose-50 flex items-center justify-center transition cursor-pointer">
+                                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
+                                </button>
+                            </div>
+                        </div>
+
+                        <div>
+                            <h4 class="text-sm sm:text-base font-bold text-slate-900 leading-snug break-words">${escapeHtml(item.name)}</h4>
+                            <p class="text-[11px] text-slate-400 truncate mt-0.5" title="${escapeHtml(item.originalFileName || '')}">
+                                ფაილი: ${escapeHtml(item.originalFileName || 'უცნობი')} • ${formatFileSize(item.size || 0)}
+                            </p>
+                        </div>
+
+                        ${noteHtml}
+                    </div>
+
+                    <div class="pt-2.5 border-t border-slate-200/80 flex items-center justify-between gap-2">
+                        <button type="button" onclick="openDocumentRenameModal('${item.id}')" class="px-3 py-1.5 rounded-xl text-xs font-semibold text-slate-600 hover:text-slate-900 bg-white hover:bg-slate-100 border border-slate-200 transition cursor-pointer">
+                            სახელის შეცვლა
+                        </button>
+
+                        <button type="button" onclick="downloadDocument('${item.id}')" class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs font-semibold text-white ${isInvoice ? 'bg-slate-800 hover:bg-slate-900' : 'bg-indigo-600 hover:bg-indigo-700'} shadow-xs transition cursor-pointer">
+                            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/></svg>
+                            <span>გადმოწერა</span>
+                        </button>
+                    </div>
+                `;
+
+                grid.appendChild(card);
+            });
+        }
+
+        function formatFileSize(bytes) {
+            if (!bytes || bytes <= 0) return '0 KB';
+            if (bytes < 1024) return `${bytes} B`;
+            if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
+            return `${(bytes / (1024 * 1024)).toFixed(2)} MB`;
+        }
+
+        // =========================================================================
+        // 11. CSV ექსპორტი და დამხმარე ფუნქციები
+        // =========================================================================
+        window.exportToCSV = function() {
+            if (transactions.length === 0) {
+                showToast('ექსპორტისთვის ჩანაწერები არ არის', 'error');
+                return;
+            }
+            let csvContent = '\uFEFFთარიღი,ტიპი,კატეგორია,პროდუქტი,რაოდენობა,ერთეული,თანხა (ლარი),შენიშვნა\n';
+            transactions.forEach(t => {
+                const typeGeo = t.type === 'income' ? 'შემოსავალი' : 'გასავალი';
+                const noteSafe = `"${(t.note || '').replace(/"/g, '""')}"`;
+                const catSafe = `"${(t.category || '').replace(/"/g, '""')}"`;
+                const prodSafe = `"${(t.batchProduct || '').replace(/"/g, '""')}"`;
+                const unitSafe = `"${(t.unit || 'ცალი').replace(/"/g, '""')}"`;
+                csvContent += `${t.date},${typeGeo},${catSafe},${prodSafe},${t.quantity},${unitSafe},${Number(t.amount).toFixed(2)},${noteSafe}\n`;
+            });
+            const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+            const url = URL.createObjectURL(blob);
+            const link = document.createElement('a');
+            link.href = url;
+            link.download = `finansebi_${new Date().toISOString().split('T')[0]}.csv`;
+            link.click();
+            URL.revokeObjectURL(url);
+        };
+
+        function formatCurrency(num) {
+            return Number(num || 0).toLocaleString('ka-GE', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' ₾';
+        }
+
+        function formatGeorgianDayTitle(dateStr) {
+            if (!dateStr) return '';
+            const parts = dateStr.split('-');
+            if (parts.length !== 3) return dateStr;
+            const fullMonths = [
+                'იანვარი', 'თებერვალი', 'მარტი', 'აპრილი', 'მაისი', 'ივნისი',
+                'ივლისი', 'აგვისტო', 'სექტემბერი', 'ოქტომბერი', 'ნოემბერი', 'დეკემბერი'
+            ];
+            const day = parseInt(parts[2], 10);
+            const monthName = fullMonths[parseInt(parts[1], 10) - 1] || parts[1];
+            return `${day} ${monthName}`;
+        }
+
+        function escapeHtml(text) {
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+
+        function showToast(message, type = 'success') {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+            const colors = {
+                success: 'bg-slate-900 text-white border-emerald-500',
+                error: 'bg-rose-600 text-white border-rose-800',
+                info: 'bg-slate-800 text-white border-indigo-400'
+            };
+            toast.className = `pointer-events-auto flex items-center gap-2.5 px-4 py-3 rounded-xl shadow-lg border-l-4 text-xs sm:text-sm font-medium transition-all duration-300 ${colors[type] || colors.info}`;
+            toast.textContent = message;
+            container.appendChild(toast);
+            setTimeout(() => toast.remove(), 3500);
+        }
+
+        function showConfirmModal(title, message, onConfirm) {
+            const modal = document.getElementById('confirm-modal');
+            document.getElementById('confirm-title').textContent = title;
+            document.getElementById('confirm-message').textContent = message;
+            const okBtn = document.getElementById('confirm-ok-btn');
+            const cancelBtn = document.getElementById('confirm-cancel-btn');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+            const cleanup = () => {
+                modal.classList.add('hidden');
+                modal.classList.remove('flex');
+                okBtn.onclick = null;
+                cancelBtn.onclick = null;
+            };
+            cancelBtn.onclick = cleanup;
+            okBtn.onclick = () => { cleanup(); onConfirm(); };
+        }
+    </script>
+</body>
+</html>
