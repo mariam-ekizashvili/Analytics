@@ -44,11 +44,20 @@
             background: #94a3b8;
         }
         input[type="date"] {
-    max-width: 100%;
-    min-width: 0;
-    width: 100%;
-    box-sizing: border-box;
-}
+            display: block;
+            width: 100%;
+            max-width: 100%;
+            min-width: 0;
+            box-sizing: border-box;
+            -webkit-appearance: none;
+            appearance: none;
+        }
+            form,
+            .modal-content,
+            [id$="-modal"] > div {
+                min-width: 0;
+                max-width: 100%;
+            }
     </style>
 </head>
 <body class="text-slate-800 antialiased min-h-screen flex flex-col">
