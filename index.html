@@ -48,34 +48,34 @@
         ::-webkit-scrollbar-thumb:hover {
             background: #94a3b8;
         }
-        /* მშობელ კარტში / ფორმის სექციაში */
-.date-field-wrapper,
+        /* აიძულებს მოდალს და შიდა ბლოკებს ეკრანის სიგანეს არ გაცდეს */
+.modal,
+.modal-content,
 .modal-card,
-.form-section {
-  min-width: 0;
-  max-width: 100%;
-  box-sizing: border-box;
+.modal-card * {
+  max-width: 100% !important;
+  box-sizing: border-box !important;
 }
 
-/* თარიღის ღილაკი ან date input */
+/* კონკრეტულად თარიღის ველის / ღილაკის კონტეინერი */
+.date-field,
+.date-wrapper,
+.date-box {
+  width: 100% !important;
+  min-width: 0 !important;
+  overflow: hidden !important;
+}
+
+/* თვითონ თარიღის ღილაკი / input */
 .date-btn,
 .date-input,
 input[type="date"] {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 100%;
-  max-width: 100%;
-  min-width: 0;          /* აუცილებელია flex/grid-ში გადმოსვლის თავიდან ასაცილებლად */
-  box-sizing: border-box;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-/* თუ iOS / Safari-ზე date input-ს თავისი შიდა სტილი აქვს */
-input[type="date"]::-webkit-date-and-time-value {
-  text-align: center;
+  display: block !important;
+  width: 100% !important;
+  min-width: 0 !important;
+  max-width: 100% !important;
+  margin-left: 0 !important;
+  margin-right: 0 !important;
 }
     </style>
 </head>
