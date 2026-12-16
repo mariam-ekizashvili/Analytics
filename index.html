@@ -48,20 +48,30 @@
         ::-webkit-scrollbar-thumb:hover {
             background: #94a3b8;
         }
-        /* ფორმის შიგნით ჰორიზონტალური გადმოსვლის შეზღუდვა */
-#day-entry-form {
+        /* ყველა მოდალის ფორმა და მისი შიდა grid/flex უჯრები */
+#client-modal-form,
+#document-upload-form,
+#document-rename-modal form,
+#single-edit-modal form {
   overflow-x: hidden !important;
 }
 
-#day-entry-form > div:first-child,
-#day-entry-form > div:first-child > div {
+#client-modal-form .grid > div,
+#document-upload-form .grid > div,
+#document-rename-modal .grid > div,
+#single-edit-modal .grid > div {
   min-width: 0 !important;
   max-width: 100% !important;
+  overflow: hidden !important;
 }
 
-/* თარიღის input-ის სიგანის ჩასმა კონტეინერში */
+/* ყველა თარიღის input ერთდროულად */
+#client-date,
+#doc-date,
+#doc-rename-date,
+#single-edit-date,
 #modal-entry-date,
-#day-entry-form input[type="date"] {
+input[type="date"] {
   -webkit-appearance: none !important;
   appearance: none !important;
   display: block !important;
